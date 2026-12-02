@@ -6,12 +6,12 @@
     <!-- Social Share（社群分享縮圖） -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://datomusiclab.dpdns.org/tomatojump/game.html">
-    <meta property="og:title" content="小番茄！逃出地下城｜用耳朵玩的樂理 RPG">
+    <meta property="og:title" content="小番茄！逃出地下城｜我不要變番茄炒蛋!">
     <meta property="og:description" content="六年級去畢業旅行，老師有時間胡搞瞎搞，寫了一個給四年級練習「級進與跳進」的遊戲，當作學習數「音層」的前哨站。地下城闖關、注音標示，答錯小番茄還會變成番茄炒蛋🍳">
     <meta property="og:image" content="https://datomusiclab.dpdns.org/tomatojump/share-card.jpg">
     <meta property="og:locale" content="zh_TW">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="小番茄！逃出地下城｜用耳朵玩的樂理 RPG">
+    <meta name="twitter:title" content="小番茄！逃出地下城｜我不要變番茄炒蛋!">
     <meta name="twitter:description" content="六年級去畢業旅行，老師有時間胡搞瞎搞，寫了一個給四年級練習「級進與跳進」的遊戲，當作學習數「音層」的前哨站。地下城闖關、注音標示，答錯小番茄還會變成番茄炒蛋🍳">
     <meta name="twitter:image" content="https://datomusiclab.dpdns.org/tomatojump/share-card.jpg">
     <title>小番茄！逃出地下城：級進與跳進（注音版）</title>
@@ -321,8 +321,8 @@
                 <!-- Quick Tools & Label Mode Switcher -->
                 <div class="flex flex-wrap items-center gap-1.5">
                     <div class="dungeon-panel rounded-xl p-0.5 flex items-center gap-0.5" role="group" aria-label="音名顯示模式">
-                        <button type="button" data-label-mode="zhuyin" class="label-mode-btn active rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">注音</button>
-                        <button type="button" data-label-mode="solfege" class="label-mode-btn rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">唱名</button>
+                        <button type="button" data-label-mode="zhuyin" class="label-mode-btn rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">注音</button>
+                        <button type="button" data-label-mode="solfege" class="label-mode-btn active rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">唱名</button>
                         <button type="button" data-label-mode="both" class="label-mode-btn rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">雙顯</button>
                     </div>
                     <button id="btn-replay-note" class="game-btn dungeon-panel hover:bg-violet-900/70 text-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer" title="空白鍵也可重聽基準音">
@@ -459,8 +459,8 @@
             <div class="flex items-center justify-center gap-2 mb-4">
                 <span class="text-xs font-bold text-violet-200">音名顯示：</span>
                 <div class="bg-[#120d26]/80 border border-amber-400/40 rounded-xl p-1 flex items-center gap-1">
-                    <button type="button" data-label-mode="zhuyin" class="label-mode-btn active rounded-lg px-3 py-1 text-xs font-black cursor-pointer">注音</button>
-                    <button type="button" data-label-mode="solfege" class="label-mode-btn rounded-lg px-3 py-1 text-xs font-black cursor-pointer">唱名</button>
+                    <button type="button" data-label-mode="zhuyin" class="label-mode-btn rounded-lg px-3 py-1 text-xs font-black cursor-pointer">注音</button>
+                    <button type="button" data-label-mode="solfege" class="label-mode-btn active rounded-lg px-3 py-1 text-xs font-black cursor-pointer">唱名</button>
                     <button type="button" data-label-mode="both" class="label-mode-btn rounded-lg px-3 py-1 text-xs font-black cursor-pointer">雙顯</button>
                 </div>
             </div>
@@ -566,6 +566,9 @@
                 </div>
             </div>
 
+            <a id="btn-go-surface" href="surface.html" class="hidden game-btn block w-full text-center bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-base py-3.5 px-5 rounded-2xl cursor-pointer mb-3">
+                🌅 傳送至地面・重見天日
+            </a>
             <div class="flex flex-col sm:flex-row gap-3">
                 <button id="btn-play-again" class="game-btn flex-1 bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-base py-3.5 px-5 rounded-2xl cursor-pointer">
                     再闖一次迷宮
@@ -861,7 +864,7 @@
          * ========================================================================= */
         const state = {
             mode: 'escape', // 'escape' (10 rounds) or 'endless'
-            labelMode: 'zhuyin', // 'zhuyin' (default) | 'solfege' | 'both'
+            labelMode: 'solfege', // 'solfege' (default) | 'zhuyin' | 'both'
             isPlaying: false,
             isAnimating: false,
             pausedRun: false,
@@ -2841,6 +2844,7 @@
                 Object.values(QUESTION_TYPES).forEach((qt) => appendBreakdownRow(qt.label, state.stats[qt.key]));
             }
 
+            document.getElementById('btn-go-surface').classList.toggle('hidden', !isVictory);
             document.getElementById('result-modal').classList.remove('hidden');
         }
 
@@ -3351,7 +3355,7 @@
          * ========================================================================= */
         window.onload = function () {
             initThreeScene();
-            setLabelMode('zhuyin');
+            setLabelMode('solfege');
             setupRound(false);
             animate();
 
@@ -3366,6 +3370,6 @@
             ]).then(() => refreshAllTileTextures());
         };
     </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a636fb8a3dfe085d',t:'MTc5NjE3OTM5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a636fb8a3dfe085d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6386c886eb1db65',t:'MTc5NjE5NDUwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6386c886eb1db65',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

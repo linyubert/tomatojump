@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密室・音之門扉｜小番茄！逃出地下城</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+            color: #f3ead6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-color: #0c0919;
+            background-image:
+                radial-gradient(ellipse at 50% -8%, rgba(146, 110, 255, 0.32), transparent 55%),
+                radial-gradient(ellipse at 50% 108%, rgba(212, 169, 67, 0.22), transparent 52%),
+                radial-gradient(ellipse at 8% 30%, rgba(122, 92, 214, 0.16), transparent 40%),
+                radial-gradient(ellipse at 92% 30%, rgba(122, 92, 214, 0.16), transparent 40%),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
+                linear-gradient(180deg, #191238 0%, #100c24 55%, #0a0817 100%);
+            background-attachment: fixed;
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5, 3, 12, 0.55) 100%);
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+        }
+
+        .golden-text {
+            background: linear-gradient(180deg, #fffdf4 0%, #ffe9a8 30%, #f0c75e 58%, #b98a2c 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 26px rgba(240, 199, 94, 0.55));
+        }
+
+        .eyebrow {
+            font-family: 'Cinzel', serif;
+            letter-spacing: 0.48em;
+            color: #e8c46a;
+            text-shadow: 0 0 16px rgba(240, 199, 94, 0.5);
+        }
+
+        /* ===== Ornate gold frame ===== */
+        .ornate {
+            position: relative;
+            background:
+                linear-gradient(180deg, rgba(42, 31, 82, 0.94), rgba(21, 15, 44, 0.97)),
+                radial-gradient(circle at 50% 0%, rgba(212, 169, 67, 0.12), transparent 62%);
+            border: 2px solid #9a772c;
+            box-shadow:
+                0 0 0 1px rgba(255, 226, 152, 0.35),
+                0 22px 52px rgba(0, 0, 0, 0.6),
+                0 0 46px rgba(212, 169, 67, 0.12),
+                inset 0 0 30px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 226, 152, 0.28);
+        }
+        .ornate::before,
+        .ornate::after {
+            content: "";
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border: 3px solid #e2b64e;
+            pointer-events: none;
+        }
+        .ornate::before {
+            top: -3px;
+            left: -3px;
+            border-right: 0;
+            border-bottom: 0;
+        }
+        .ornate::after {
+            bottom: -3px;
+            right: -3px;
+            border-left: 0;
+            border-top: 0;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            justify-content: center;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #b98a2c, transparent);
+        }
+        .divider-diamond {
+            width: 11px;
+            height: 11px;
+            background: linear-gradient(135deg, #ffe9a8, #8a6a22);
+            transform: rotate(45deg);
+            box-shadow: 0 0 14px rgba(240, 199, 94, 0.7);
+        }
+
+        /* ===== Buttons ===== */
+        .rpg-btn {
+            display: inline-block;
+            font-family: 'Noto Serif TC', serif;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            color: #2c1e06;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+            background: linear-gradient(180deg, #fff0b8 0%, #e8bf5c 42%, #b98a2c 100%);
+            border: 2px solid #6b4e14;
+            border-radius: 12px;
+            box-shadow:
+                0 7px 0 #4e3709,
+                0 18px 34px rgba(0, 0, 0, 0.55),
+                0 0 26px rgba(240, 199, 94, 0.25),
+                inset 0 2px 0 rgba(255, 255, 255, 0.7),
+                inset 0 -5px 0 rgba(0, 0, 0, 0.25);
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.14s ease;
+            cursor: pointer;
+        }
+        .rpg-btn:hover {
+            transform: translateY(-3px);
+            filter: brightness(1.08);
+        }
+        .rpg-btn:active {
+            transform: translateY(3px);
+        }
+        .rpg-btn.secondary {
+            color: #f6ead0;
+            text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+            background: linear-gradient(180deg, #6a56b8 0%, #46348c 55%, #2c1e5e 100%);
+            border-color: #2a1e55;
+            box-shadow:
+                0 7px 0 #1e1442,
+                0 18px 34px rgba(0, 0, 0, 0.55),
+                inset 0 2px 0 rgba(255, 255, 255, 0.28),
+                inset 0 -5px 0 rgba(0, 0, 0, 0.32);
+        }
+
+        /* ===== Chest stage ===== */
+        .chest-stage {
+            position: relative;
+            padding: 20px 0 8px;
+        }
+        .chest-beam {
+            position: absolute;
+            left: 50%;
+            top: -40px;
+            width: 380px;
+            height: 460px;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, rgba(255, 238, 180, 0.32), rgba(255, 226, 140, 0.07) 62%, transparent);
+            clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+            filter: blur(8px);
+            animation: beamPulse 4.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes beamPulse {
+            0%, 100% { opacity: 0.75; }
+            50% { opacity: 1; }
+        }
+        .chest-frame {
+            position: relative;
+            display: inline-block;
+            border-radius: 24px;
+            padding: 7px;
+            background: linear-gradient(160deg, #f0c75e, #8a6a22 55%, #e2b64e);
+            box-shadow:
+                0 26px 60px rgba(0, 0, 0, 0.65),
+                0 0 70px rgba(240, 199, 94, 0.35),
+                inset 0 2px 0 rgba(255, 255, 255, 0.55);
+            animation: floaty 5.5s ease-in-out infinite;
+        }
+        .chest-frame img {
+            display: block;
+            width: min(720px, 82vw);
+            border-radius: 18px;
+        }
+        @keyframes floaty {
+            0%, 100% { transform: translateY(0) rotate(-0.5deg); }
+            50% { transform: translateY(-12px) rotate(0.5deg); }
+        }
+        .sparkle {
+            position: absolute;
+            color: #ffe9a8;
+            text-shadow: 0 0 12px rgba(240, 199, 94, 0.9);
+            animation: twinkle 2.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.15; transform: scale(0.7) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1.25) rotate(18deg); }
+        }
+
+        /* ===== Floating gold dust ===== */
+        .dust {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 999px;
+            background: radial-gradient(circle, #ffe9a8, rgba(240, 199, 94, 0));
+            animation: dustUp linear infinite;
+            pointer-events: none;
+        }
+        @keyframes dustUp {
+            0% { transform: translateY(40px) scale(0.6); opacity: 0; }
+            15% { opacity: 0.9; }
+            100% { transform: translateY(-260px) scale(1.15); opacity: 0; }
+        }
+
+        /* ===== Parchment rule ===== */
+        .parchment {
+            position: relative;
+            background:
+                radial-gradient(ellipse at 18% 8%, rgba(255, 255, 255, 0.32), transparent 55%),
+                linear-gradient(165deg, #f2e6c4 0%, #e6d2a2 55%, #d4bb86 100%);
+            color: #3a2c14;
+            border: 3px solid #8a6a2e;
+            border-radius: 8px;
+            box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6), inset 0 0 52px rgba(122, 90, 38, 0.3);
+        }
+        .parchment::before,
+        .parchment::after {
+            content: "";
+            position: absolute;
+            left: -12px;
+            right: -12px;
+            height: 16px;
+            border-radius: 9px;
+            background: linear-gradient(180deg, #a97c3a, #6b4e1e 55%, #8a6a2e);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 230, 170, 0.4);
+        }
+        .parchment::before { top: -9px; }
+        .parchment::after { bottom: -9px; }
+
+        .rule-badge {
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 999px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .rule-step {
+            background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+            border: 2px solid #c4b5fd;
+            color: #fff;
+        }
+        .rule-skip {
+            background: linear-gradient(180deg, #f59e0b, #b45309);
+            border: 2px solid #fcd34d;
+            color: #fff;
+        }
+        .wax-seal {
+            width: 52px;
+            height: 52px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 32% 28%, #f87171, #b91c1c 70%);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffe9e2;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            font-size: 20px;
+            transform: rotate(-8deg);
+        }
+
+        /* ===== Password slots ===== */
+        .slot {
+            position: relative;
+            min-width: 80px;
+            height: 64px;
+            border-radius: 13px;
+            border: 2px solid rgba(212, 169, 67, 0.7);
+            background:
+                linear-gradient(180deg, rgba(240, 199, 94, 0.14), rgba(240, 199, 94, 0.03)),
+                rgba(18, 13, 38, 0.6);
+            box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.55), 0 0 22px rgba(240, 199, 94, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-weight: 900;
+            color: rgba(255, 233, 176, 0.32);
+            font-size: 16px;
+            transition: all 0.22s ease;
+        }
+        .slot.filled {
+            border-color: #f0c75e;
+            background: linear-gradient(180deg, rgba(240, 199, 94, 0.4), rgba(240, 199, 94, 0.14)), rgba(18, 13, 38, 0.5);
+            color: #fff6d8;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 14px rgba(240, 199, 94, 0.6);
+            box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.35), 0 0 26px rgba(240, 199, 94, 0.45);
+        }
+        .slot.next {
+            border-color: #7dd3fc;
+            box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.45), 0 0 26px rgba(125, 211, 252, 0.55);
+            animation: slotPulse 1.3s ease-in-out infinite;
+        }
+        @keyframes slotPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+        }
+        .slot-link {
+            width: 18px;
+            height: 3px;
+            border-radius: 2px;
+            background: repeating-linear-gradient(90deg, rgba(240, 199, 94, 0.75) 0 5px, transparent 5px 9px);
+        }
+
+        /* ===== Gem note stones ===== */
+        .note-stone {
+            position: relative;
+            min-width: 76px;
+            padding: 13px 8px 11px;
+            border-radius: 14px;
+            border: 3px solid #8a6a22;
+            border-top: 7px solid var(--note);
+            background: linear-gradient(165deg, #fdf6dd 0%, #ecd9a8 45%, #c9a85c 100%);
+            box-shadow:
+                0 8px 0 #563c0c,
+                0 18px 36px rgba(0, 0, 0, 0.5),
+                inset 0 2px 0 rgba(255, 255, 255, 0.75),
+                inset 0 -8px 14px rgba(122, 90, 38, 0.35),
+                0 0 24px rgba(240, 199, 94, 0.16);
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.12s ease, box-shadow 0.12s ease;
+            user-select: none;
+        }
+        .note-stone:hover {
+            transform: translateY(-5px);
+            filter: brightness(1.06);
+            box-shadow:
+                0 8px 0 #563c0c,
+                0 24px 44px rgba(0, 0, 0, 0.55),
+                inset 0 2px 0 rgba(255, 255, 255, 0.75),
+                0 0 36px rgba(240, 199, 94, 0.4);
+        }
+        .note-stone:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #563c0c, 0 8px 16px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+        }
+        .note-stone.ok {
+            animation: stoneOk 0.5s ease;
+        }
+        .note-stone.err {
+            animation: stoneErr 0.42s ease;
+        }
+        @keyframes stoneOk {
+            0% { box-shadow: 0 8px 0 #563c0c, 0 0 0 rgba(74, 222, 128, 0); }
+            40% { box-shadow: 0 8px 0 #563c0c, 0 0 44px rgba(74, 222, 128, 1), 0 0 80px rgba(240, 199, 94, 0.6); filter: brightness(1.22); }
+            100% { box-shadow: 0 8px 0 #563c0c, 0 18px 36px rgba(0, 0, 0, 0.5); }
+        }
+        @keyframes stoneErr {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px) rotate(-2.5deg); filter: saturate(0.5) brightness(0.88); }
+            45% { transform: translateX(7px) rotate(2.5deg); }
+            70% { transform: translateX(-4px); }
+        }
+        .stone-en {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-weight: 900;
+            font-size: 20px;
+            color: #3a2c14;
+            line-height: 1.1;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+        }
+        .stone-zh {
+            font-size: 10px;
+            font-weight: 700;
+            color: #7a6437;
+        }
+        .oct-dot {
+            font-size: 0.55em;
+            line-height: 1;
+        }
+        .oct-dot-low {
+            vertical-align: sub;
+            color: #7c3aed;
+        }
+        .oct-dot-high {
+            vertical-align: super;
+            color: #db2777;
+        }
+
+        /* ===== Success overlay ===== */
+        .burst-ring {
+            position: absolute;
+            left: 50%;
+            top: 150px;
+            width: 340px;
+            height: 340px;
+            transform: translate(-50%, -50%);
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(255, 233, 168, 0.4), transparent 65%);
+            animation: burstPulse 1.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes burstPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.82) translateY(22px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .pop-in {
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="mx-auto max-w-5xl px-5 pt-6 pb-2 flex items-center justify-between gap-3 relative z-10">
+        <a href="index.html" class="flex items-center gap-2.5">
+            <svg viewBox="0 0 100 100" class="w-9 h-9" aria-hidden="true">
+                <ellipse cx="50" cy="58" rx="34" ry="30" fill="#ef4444"/>
+                <path d="M50 30 L32 25 L41 35 L28 40 L44 38 L50 45 L56 38 L72 40 L59 35 L68 25 Z" fill="#22c55e"/>
+                <circle cx="38" cy="57" r="4.2" fill="#0f172a"/>
+                <circle cx="62" cy="57" r="4.2" fill="#0f172a"/>
+                <path d="M43 65 Q50 72 57 65" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <span class="serif font-black text-amber-200 tracking-wide text-sm sm:text-base hidden sm:block">小番茄！逃出地下城</span>
+        </a>
+        <nav class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-100/90">
+            <a href="surface.html" class="rpg-btn secondary px-4 py-1.5 rounded-lg text-sm">回地面</a>
+            <a href="game.html" class="hover:text-amber-200 px-2.5 py-1.5 rounded-lg transition">回遊戲</a>
+            <a href="index.html" class="hover:text-amber-200 px-2.5 py-1.5 rounded-lg transition">回入口頁</a>
+        </nav>
+    </header>
+
+    <!-- ===== HERO + CHEST ===== -->
+    <section class="relative pt-6 pb-4 overflow-hidden">
+        <div id="dust-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <div class="relative mx-auto max-w-4xl px-5 text-center">
+            <p class="eyebrow text-xs mb-3">◆ SECRET ROOM ◆</p>
+            <h1 class="golden-text text-4xl sm:text-6xl font-black tracking-wider mb-3">密室・音之門扉</h1>
+            <div class="divider mb-5"><div class="divider-diamond"></div></div>
+            <p class="text-amber-100/85 font-bold max-w-xl mx-auto leading-relaxed">
+                逃出地下城後，你穿過地面上的古老石門，來到一間藏在地底的密室——<br class="hidden sm:block">
+                寶箱上刻著音列密碼鎖。讀懂規則，用音名石板排出密碼吧！
+            </p>
+
+            <div class="chest-stage mt-6">
+                <div class="chest-beam"></div>
+                <span class="sparkle text-2xl" style="left:12%; top:18%; animation-delay:.2s;">✦</span>
+                <span class="sparkle text-lg" style="left:22%; top:56%; animation-delay:1.1s;">✧</span>
+                <span class="sparkle text-2xl" style="right:12%; top:24%; animation-delay:.7s;">✦</span>
+                <span class="sparkle text-lg" style="right:20%; top:62%; animation-delay:1.6s;">✧</span>
+                <span class="sparkle text-sm" style="left:38%; top:6%; animation-delay:2.1s;">✦</span>
+                <span class="sparkle text-sm" style="right:36%; top:8%; animation-delay:.9s;">✦</span>
+                <div class="chest-frame">
+                    <img src="room-chest.jpg" alt="鑲滿寶石的黃金寶箱，底下有發光的魔法陣">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PUZZLE ===== -->
+    <section class="relative mx-auto max-w-4xl px-5 pb-14">
+
+        <!-- 密碼規則 -->
+        <div class="parchment rounded-lg px-7 py-8 sm:px-9 mb-9">
+            <div class="flex items-center gap-4 flex-wrap">
+                <div class="wax-seal">♪</div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="rule-badge rule-step" id="rule-badge">級進音列</span>
+                        <span class="text-sm font-black" style="color:#5c4322;">密碼規則</span>
+                    </div>
+                </div>
+            </div>
+            <p class="text-lg sm:text-2xl font-black leading-relaxed mt-4" id="rule-text" style="color:#3a2c14;">
+                從【Do】開始，一階一階往上，共 5 個音
+            </p>
+            <p class="text-xs font-bold mt-3" style="color:#6b5a34;">
+                ✦ 級進＝相鄰的音（二度）　✦ 跳進＝跨過 1 個音以上（三度、四度、五度⋯）　✦ 點石板可以試聽音高
+            </p>
+        </div>
+
+        <!-- 音列密碼槽 -->
+        <div class="ornate rounded-2xl px-6 py-6 mb-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="divider-diamond"></div>
+                <h2 class="text-base font-black text-amber-200 tracking-widest">音列密碼</h2>
+                <div class="h-px flex-1" style="background: linear-gradient(90deg, rgba(212,169,67,0.55), transparent);"></div>
+            </div>
+            <div id="slots" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <!-- 提示訊息 -->
+        <div id="feedback" class="text-center text-sm sm:text-base font-black text-amber-100/85 mb-5 min-h-[26px]" style="text-shadow: 0 2px 8px rgba(0,0,0,0.6);">
+            點擊下方石板，依規則排出密碼！
+        </div>
+
+        <!-- 音名石板 -->
+        <div class="ornate rounded-2xl px-4 sm:px-7 py-6">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="divider-diamond"></div>
+                <h2 class="text-base font-black text-amber-200 tracking-widest">音名石板</h2>
+                <div class="h-px flex-1" style="background: linear-gradient(90deg, rgba(212,169,67,0.55), transparent);"></div>
+            </div>
+            <div id="stones" class="flex items-stretch gap-2.5 overflow-x-auto pb-2"></div>
+            <div class="flex items-center justify-between min-w-[580px] mt-2.5 text-[11px] font-bold text-amber-200/60">
+                <span>↓ 低音</span>
+                <span>一階＝一個音・共 9 階</span>
+                <span>高音 ↑</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SUCCESS OVERLAY ===== -->
+    <div id="success-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5" style="background: rgba(7, 5, 18, 0.86); backdrop-filter: blur(10px);">
+        <div class="ornate rounded-3xl px-8 py-9 max-w-md w-full text-center pop-in relative overflow-hidden">
+            <div class="burst-ring"></div>
+            <div class="relative">
+                <img src="room-chest-open.jpg" alt="打開的黃金寶箱噴出金光與寶石" class="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl mx-auto mb-4" style="border: 3px solid #d4a943; box-shadow: 0 0 46px rgba(240, 199, 94, 0.55);">
+                <h2 class="golden-text text-2xl sm:text-3xl font-black tracking-wider mb-2">密碼正確！寶箱開啟！</h2>
+                <div class="divider mb-3"><div class="divider-diamond"></div></div>
+                <p class="text-amber-100/85 font-bold text-sm mb-1" id="success-rule"></p>
+                <p class="text-violet-200 font-bold text-sm mb-6" id="success-tries"></p>
+                <div class="flex flex-col gap-3">
+                    <button id="btn-again" class="rpg-btn py-3 px-6 text-base">再解一道新密碼</button>
+                    <a href="surface.html" class="rpg-btn secondary py-3 px-6 text-base">回地面</a>
+                    <div class="flex items-center justify-center gap-4">
+                        <a href="game.html" class="text-amber-200/80 hover:text-amber-100 font-bold text-sm transition">回遊戲</a>
+                        <a href="index.html" class="text-amber-200/80 hover:text-amber-100 font-bold text-sm transition">回入口頁</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="relative z-10 border-t-2 py-8" style="border-color: rgba(138, 106, 34, 0.5);">
+        <div class="mx-auto max-w-5xl px-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+            <div class="flex items-center gap-2.5 text-amber-100/70 font-bold">
+                <span class="serif">小番茄！逃出地下城 ・ 密室・音之門扉</span>
+            </div>
+            <div class="flex items-center gap-5 font-bold">
+                <a href="https://www.threads.com/@lycbert" target="_blank" rel="noopener noreferrer" class="text-amber-200/80 hover:text-amber-100 transition" style="border-bottom: 1px dashed rgba(240,199,94,0.6);">Threads</a>
+                <a href="https://www.youtube.com/@datoemusic" target="_blank" rel="noopener noreferrer" class="text-amber-200/80 hover:text-amber-100 transition" style="border-bottom: 1px dashed rgba(240,199,94,0.6);">YouTube</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* =====================================================================
+         * 音名資料（與遊戲相同：Si3 ～ Do5）
+         * ===================================================================== */
+        const NOTES = [
+            { en: 'Si',  zh: 'ㄒㄧ',  freq: 246.94, color: '#a855f7', dot: 'low' },
+            { en: 'Do',  zh: 'ㄉㄛ',  freq: 261.63, color: '#ef4444', dot: null },
+            { en: 'Re',  zh: 'ㄖㄨㄟ', freq: 293.66, color: '#f97316', dot: null },
+            { en: 'Mi',  zh: 'ㄇㄧ',  freq: 329.63, color: '#eab308', dot: null },
+            { en: 'Fa',  zh: 'ㄈㄚ',  freq: 349.23, color: '#22c55e', dot: null },
+            { en: 'Sol', zh: 'ㄙㄛ',  freq: 392.00, color: '#06b6d4', dot: null },
+            { en: 'La',  zh: 'ㄌㄚ',  freq: 440.00, color: '#3b82f6', dot: null },
+            { en: 'Si',  zh: 'ㄒㄧ',  freq: 493.88, color: '#8b5cf6', dot: null },
+            { en: 'Do',  zh: 'ㄉㄛ',  freq: 523.25, color: '#ec4899', dot: 'high' }
+        ];
+
+        function noteLabel(k) {
+            const n = NOTES[k];
+            const dot = n.dot === 'low'
+                ? '<span class="oct-dot oct-dot-low">●</span>'
+                : n.dot === 'high' ? '<span class="oct-dot oct-dot-high">●</span>' : '';
+            return n.en + dot;
+        }
+
+        /* =====================================================================
+         * 簡易音色
+         * ===================================================================== */
+        let actx = null;
+        function tone(freq, dur = 0.55, vol = 0.32) {
+            try {
+                if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+                if (actx.state === 'suspended') actx.resume();
+                const t = actx.currentTime;
+                const o = actx.createOscillator();
+                const g = actx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.001, t);
+                g.gain.linearRampToValueAtTime(vol, t + 0.015);
+                g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                o.connect(g);
+                g.connect(actx.destination);
+                o.start(t);
+                o.stop(t + dur + 0.05);
+            } catch (e) {}
+        }
+        function buzz() {
+            tone(150, 0.22, 0.22);
+        }
+
+        /* =====================================================================
+         * 密碼產生：級進音列（每步 1 階）或跳進音列（每步 2～4 階＝三～五度）
+         * ===================================================================== */
+        const DEGREE_NAMES = { 2: '三度', 3: '四度', 4: '五度', 5: '六度' };
+
+        let puzzle = null;
+        let tries = 0;
+
+        function newPuzzle() {
+            const rule = Math.random() < 0.5 ? 'step' : 'skip';
+            const step = rule === 'step' ? 1 : 2 + Math.floor(Math.random() * 3);
+            const len = rule === 'step' ? 5 : (step === 2 ? 4 : 3);
+            const dir = Math.random() < 0.5 ? 1 : -1;
+            const minStart = dir > 0 ? 0 : (len - 1) * step;
+            const maxStart = dir > 0 ? (NOTES.length - 1) - (len - 1) * step : NOTES.length - 1;
+            const start = minStart + Math.floor(Math.random() * (maxStart - minStart + 1));
+            const seq = [];
+            for (let i = 0; i < len; i++) seq.push(start + i * step * dir);
+            puzzle = { rule, step, dir, seq, pos: 1 };
+            tries = 0;
+            renderRule();
+            renderSlots();
+            document.getElementById('feedback').textContent = '點擊下方石板，依規則排出密碼！';
+            document.getElementById('success-overlay').classList.add('hidden');
+        }
+
+        function renderRule() {
+            const badge = document.getElementById('rule-badge');
+            const dirWord = puzzle.dir > 0 ? '往上' : '往下';
+            if (puzzle.rule === 'step') {
+                badge.textContent = '級進音列';
+                badge.className = 'rule-badge rule-step';
+            } else {
+                badge.textContent = '跳進音列';
+                badge.className = 'rule-badge rule-skip';
+            }
+            const startLabel = noteLabel(puzzle.seq[0]);
+            const desc = puzzle.rule === 'step'
+                ? `從【${startLabel}】開始，一階一階${dirWord}，共 ${puzzle.seq.length} 個音`
+                : `從【${startLabel}】開始，每次${dirWord}跳${DEGREE_NAMES[puzzle.step]}（跨過 ${puzzle.step - 1} 個音），共 ${puzzle.seq.length} 個音`;
+            document.getElementById('rule-text').innerHTML = desc;
+        }
+
+        function renderSlots() {
+            const wrap = document.getElementById('slots');
+            wrap.innerHTML = '';
+            puzzle.seq.forEach((k, i) => {
+                if (i > 0) {
+                    const link = document.createElement('span');
+                    link.className = 'slot-link';
+                    wrap.appendChild(link);
+                }
+                const el = document.createElement('div');
+                el.className = 'slot';
+                if (i < puzzle.pos) {
+                    el.classList.add('filled');
+                    el.innerHTML = noteLabel(k);
+                } else if (i === puzzle.pos) {
+                    el.classList.add('next');
+                    el.textContent = '?';
+                } else {
+                    el.textContent = '?';
+                }
+                wrap.appendChild(el);
+            });
+        }
+
+        function renderStones() {
+            const wrap = document.getElementById('stones');
+            wrap.innerHTML = '';
+            NOTES.forEach((n, k) => {
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'note-stone';
+                el.style.setProperty('--note', n.color);
+                el.innerHTML = `<div class="stone-en">${noteLabel(k)}</div><div class="stone-zh">${n.zh}</div>`;
+                el.addEventListener('click', () => onStone(k, el));
+                wrap.appendChild(el);
+            });
+        }
+
+        function onStone(k, el) {
+            tone(NOTES[k].freq);
+            const fb = document.getElementById('feedback');
+            if (!puzzle) return;
+            if (k === puzzle.seq[puzzle.pos]) {
+                el.classList.remove('ok');
+                void el.offsetWidth;
+                el.classList.add('ok');
+                puzzle.pos++;
+                renderSlots();
+                if (puzzle.pos >= puzzle.seq.length) {
+                    celebrate();
+                } else {
+                    fb.textContent = '答對！繼續下一個音～';
+                }
+            } else {
+                tries++;
+                el.classList.remove('err');
+                void el.offsetWidth;
+                el.classList.add('err');
+                buzz();
+                fb.textContent = '不是這個音——聽聽音高，再試試！';
+            }
+        }
+
+        function celebrate() {
+            document.getElementById('feedback').textContent = '密碼正確！';
+            puzzle.seq.forEach((k, i) => {
+                setTimeout(() => tone(NOTES[k].freq, 0.5, 0.32), i * 160);
+            });
+            setTimeout(() => {
+                const ruleName = puzzle.rule === 'step' ? '級進音列（二度）' : `跳進音列（${DEGREE_NAMES[puzzle.step]}）`;
+                document.getElementById('success-rule').innerHTML =
+                    `${ruleName}・${puzzle.dir > 0 ? '往上' : '往下'}：` +
+                    puzzle.seq.map((k) => noteLabel(k)).join(' → ');
+                document.getElementById('success-tries').textContent =
+                    tries === 0 ? '一次就成功，音感太強了！' : `答錯 ${tries} 次後成功，越聽越準！`;
+                const overlay = document.getElementById('success-overlay');
+                overlay.classList.remove('hidden');
+                const panel = overlay.firstElementChild;
+                panel.classList.remove('pop-in');
+                void panel.offsetWidth;
+                panel.classList.add('pop-in');
+            }, puzzle.seq.length * 160 + 350);
+        }
+
+        document.getElementById('btn-again').addEventListener('click', () => {
+            newPuzzle();
+        });
+
+        /* 金色飄浮光塵 */
+        (function spawnDust() {
+            const layer = document.getElementById('dust-layer');
+            for (let i = 0; i < 16; i++) {
+                const d = document.createElement('span');
+                d.className = 'dust';
+                d.style.left = 5 + Math.random() * 90 + '%';
+                d.style.top = 30 + Math.random() * 65 + '%';
+                d.style.animationDuration = 4.5 + Math.random() * 5 + 's';
+                d.style.animationDelay = Math.random() * 5 + 's';
+                layer.appendChild(d);
+            }
+        })();
+
+        renderStones();
+        newPuzzle();
+    </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6386c6f9a85db65',t:'MTc5NjE5NDUwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6386c6f9a85db65',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
