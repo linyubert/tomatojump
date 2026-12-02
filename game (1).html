@@ -1,0 +1,3371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Social Share（社群分享縮圖） -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://datomusiclab.dpdns.org/tomatojump/game.html">
+    <meta property="og:title" content="小番茄！逃出地下城｜用耳朵玩的樂理 RPG">
+    <meta property="og:description" content="六年級去畢業旅行，老師有時間胡搞瞎搞，寫了一個給四年級練習「級進與跳進」的遊戲，當作學習數「音層」的前哨站。地下城闖關、注音標示，答錯小番茄還會變成番茄炒蛋🍳">
+    <meta property="og:image" content="https://datomusiclab.dpdns.org/tomatojump/share-card.jpg">
+    <meta property="og:locale" content="zh_TW">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="小番茄！逃出地下城｜用耳朵玩的樂理 RPG">
+    <meta name="twitter:description" content="六年級去畢業旅行，老師有時間胡搞瞎搞，寫了一個給四年級練習「級進與跳進」的遊戲，當作學習數「音層」的前哨站。地下城闖關、注音標示，答錯小番茄還會變成番茄炒蛋🍳">
+    <meta name="twitter:image" content="https://datomusiclab.dpdns.org/tomatojump/share-card.jpg">
+    <title>小番茄！逃出地下城：級進與跳進（注音版）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #221a42 0%, #120d26 60%, #090714 100%);
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD Overlay */
+        .hud-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 12px 14px;
+        }
+
+        .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* Dungeon Glass Panel */
+        .dungeon-panel {
+            background: rgba(18, 15, 38, 0.78);
+            border: 1.5px solid rgba(167, 139, 250, 0.32);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Storyboard-inspired Glowing Golden Prompt Badge with 5-Line Staff */
+        .prompt-dungeon-badge {
+            position: relative;
+            background: linear-gradient(180deg, rgba(35, 27, 68, 0.92) 0%, rgba(20, 15, 42, 0.94) 100%);
+            border-radius: 9999px;
+            padding: 7px 32px;
+            border: 2px solid rgba(250, 204, 21, 0.75);
+            box-shadow: 0 0 28px rgba(250, 204, 21, 0.32), 0 8px 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+
+        .staff-lines {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5px;
+            padding: 0 14px;
+            opacity: 0.22;
+            pointer-events: none;
+        }
+        .staff-lines span {
+            display: block;
+            height: 1.5px;
+            background: #fde68a;
+            width: 100%;
+        }
+
+        .golden-title {
+            position: relative;
+            z-index: 2;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            background: linear-gradient(180deg, #fef9c3 0%, #facc15 55%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.65)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8));
+        }
+
+        /* Yellow Score Badge matching storyboard */
+        .score-badge {
+            background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 0 #b45309, 0 0 20px rgba(250, 204, 21, 0.35);
+            color: #0f172a;
+        }
+
+        /* Bubbly Game Buttons */
+        .game-btn {
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.06);
+        }
+        .game-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        /* Progress Bar Tomato Marker */
+        .progress-track {
+            position: relative;
+            height: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 999px;
+            border: 1px solid rgba(167, 139, 250, 0.35);
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f97316 0%, #facc15 100%);
+            transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.6);
+        }
+        .progress-tomato {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+        }
+
+        /* Round 2+ Countdown Timer Bar */
+        .timer-track {
+            position: relative;
+            height: 8px;
+            background: rgba(15, 23, 42, 0.88);
+            border-radius: 999px;
+            border: 1px solid rgba(167, 139, 250, 0.35);
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8 0%, #facc15 100%);
+            transition: width 0.08s linear;
+        }
+        .timer-fill.urgent {
+            background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+        }
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .timer-urgent-box {
+            border-color: rgba(248, 113, 113, 0.85) !important;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+            animation: timerPulse 0.45s ease-in-out infinite;
+        }
+
+        /* HP Heart Crystals */
+        .hp-heart {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+        }
+        .hp-heart.lost {
+            opacity: 0.22;
+            transform: scale(0.82);
+            filter: grayscale(1);
+        }
+
+        .oct-dot {
+            font-size: 0.55em;
+            line-height: 1;
+        }
+        .oct-dot-low {
+            vertical-align: sub;
+            color: #a855f7;
+        }
+        .oct-dot-high {
+            vertical-align: super;
+            color: #f472b6;
+        }
+
+        @keyframes flashFade {
+            0% { opacity: 0; }
+            18% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .flash-run {
+            animation: flashFade 0.5s ease-out forwards;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes pulseScore {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.14); }
+        }
+        .score-pop {
+            animation: pulseScore 0.35s ease;
+        }
+
+        /* Scale Ladder Steps */
+        .ladder-step {
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .ladder-step.active {
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+            color: #ffffff;
+            transform: translateY(-6px) scale(1.1);
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+            border-color: #fca5a5;
+        }
+        .ladder-step.target-ok {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: #ffffff;
+            transform: translateY(-4px) scale(1.06);
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.7);
+            border-color: #86efac;
+        }
+        .ladder-step.target-err {
+            background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+            color: #ffffff;
+            border-color: #fdba74;
+        }
+
+        /* Segmented Label Mode Switcher (注音 / 唱名 / 雙顯) */
+        .label-mode-btn {
+            transition: all 0.18s ease;
+            color: #cbd5e1;
+        }
+        .label-mode-btn:hover {
+            color: #fef08a;
+        }
+        .label-mode-btn.active {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            color: #0f172a;
+            box-shadow: 0 2px 10px rgba(250, 204, 21, 0.45);
+        }
+
+        .modal-backdrop {
+            background: rgba(7, 5, 18, 0.72);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Three.js Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Main HUD Layer -->
+    <div class="hud-layer">
+        <!-- TOP ROW -->
+        <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 w-full max-w-6xl mx-auto">
+            <!-- Top Left: Dungeon Progress & Mode Switch -->
+            <div class="flex flex-col gap-2 pointer-auto z-20 max-w-[195px] sm:max-w-[260px] min-w-0 justify-self-start">
+                <div class="dungeon-panel rounded-2xl px-3 py-2">
+                    <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold mb-1.5">
+                        <span id="hud-progress-label" class="text-amber-300 truncate">出口 ×10</span>
+                        <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 21V9a8 8 0 0 1 16 0v12"/>
+                            <path d="M9 21v-7a3 3 0 0 1 6 0v7"/>
+                            <path d="M2 21h20"/>
+                        </svg>
+                    </div>
+                    <div id="hud-progress-bar-wrap" class="progress-track my-1.5">
+                        <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+                        <span id="hud-progress-tomato" class="progress-tomato block w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-amber-200" style="left: 0%" aria-hidden="true"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5 mt-1.5">
+                        <span class="text-[11px] sm:text-xs font-bold text-violet-200">
+                            基準音：<strong id="hud-current-note" class="text-amber-300 text-xs sm:text-sm">ㄉㄛ</strong>
+                        </span>
+                        <button id="btn-switch-mode" class="text-[10px] sm:text-[11px] font-bold bg-violet-500/30 hover:bg-violet-500/50 text-violet-100 border border-violet-400/40 rounded-lg px-2 py-0.5 cursor-pointer transition">
+                            切換無盡模式
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Tools & Label Mode Switcher -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="dungeon-panel rounded-xl p-0.5 flex items-center gap-0.5" role="group" aria-label="音名顯示模式">
+                        <button type="button" data-label-mode="zhuyin" class="label-mode-btn active rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">注音</button>
+                        <button type="button" data-label-mode="solfege" class="label-mode-btn rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">唱名</button>
+                        <button type="button" data-label-mode="both" class="label-mode-btn rounded-lg px-2 py-1 text-[11px] font-black cursor-pointer">雙顯</button>
+                    </div>
+                    <button id="btn-replay-note" class="game-btn dungeon-panel hover:bg-violet-900/70 text-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer" title="空白鍵也可重聽基準音">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        </svg>
+                        <span>重聽</span>
+                    </button>
+                    <button id="btn-hint-theory" class="game-btn dungeon-panel hover:bg-violet-900/70 text-sky-200 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer" title="切換樂理小提示">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 16v-4"/>
+                            <path d="M12 8h.01"/>
+                        </svg>
+                        <span>提示</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top Center: Round, Glowing Golden Question Prompt & Round 2+ Countdown Timer -->
+            <div class="flex flex-col items-center pointer-auto text-center">
+                <div id="hud-round" class="text-sm sm:text-lg font-black text-amber-100 tracking-wider drop-shadow mb-1">
+                    Round 1
+                </div>
+                <div class="prompt-dungeon-badge">
+                    <div class="staff-lines" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <div id="hud-prompt" class="golden-title text-xl sm:text-3xl md:text-4xl whitespace-nowrap">
+                        級進向上
+                    </div>
+                </div>
+                <!-- Countdown Timer (Active from Round 2+) -->
+                <div id="hud-timer-wrap" class="mt-1.5 dungeon-panel rounded-full px-3 py-1 flex items-center gap-2 w-44 sm:w-56 transition">
+                    <span id="hud-timer-label" class="text-[11px] font-black text-sky-300 whitespace-nowrap">暖身關</span>
+                    <div class="timer-track flex-1">
+                        <div id="hud-timer-fill" class="timer-fill" style="width: 100%"></div>
+                    </div>
+                    <span id="hud-timer-text" class="text-xs font-black text-amber-200 tabular-nums w-10 text-right">--</span>
+                </div>
+                <div id="hud-subhint" class="hidden mt-1.5 dungeon-panel text-amber-200 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full border-amber-400/50">
+                    往上找相鄰的下一個音（+1 步）
+                </div>
+            </div>
+
+            <!-- Top Right: Yellow Score Badge, HP Hearts, Combo & Audio Toggle -->
+            <div class="flex flex-col items-end gap-1.5 pointer-auto z-20 min-w-0 justify-self-end">
+                <div id="score-badge-box" class="score-badge rounded-2xl px-3.5 sm:px-5 py-1.5 sm:py-2 flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-black text-amber-950">得分</span>
+                    <span id="hud-score" class="text-lg sm:text-2xl font-black text-slate-950 leading-none">0</span>
+                </div>
+                <!-- 3 HP Life Indicator -->
+                <div id="hud-hp-wrap" class="dungeon-panel rounded-xl px-2.5 py-1 flex items-center gap-1.5" title="生命值（連勝 5 題可回復 1 點）">
+                    <span class="text-[10px] font-black text-violet-200 mr-0.5">生命</span>
+                    <div id="hud-hp-hearts" class="flex items-center gap-1"></div>
+                </div>
+                <div id="hud-combo-wrap" class="hidden bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs sm:text-sm font-black px-3 py-0.5 rounded-full shadow-lg border border-orange-300/60">
+                    <span id="hud-combo">0</span> 連勝
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-mute" class="dungeon-panel hover:bg-violet-900/70 text-amber-200 text-xs font-bold px-2.5 py-1 rounded-xl cursor-pointer transition" title="開關音效">
+                        音效：開
+                    </button>
+                    <button id="btn-open-menu" class="dungeon-panel hover:bg-violet-900/70 text-violet-200 text-xs font-bold px-2.5 py-1 rounded-xl cursor-pointer transition">
+                        選單
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM ROW: Feedback Toast & Collapsible Scale Ladder -->
+        <div class="flex flex-col items-center gap-2 w-full max-w-3xl mx-auto pb-0.5">
+            <!-- Feedback Toast -->
+            <div id="feedback-toast" class="hidden pointer-auto max-w-xl w-full rounded-2xl px-4 py-2.5 shadow-xl border-2 text-center font-bold text-xs sm:text-base">
+            </div>
+
+            <!-- Collapsible Scale Ladder -->
+            <div class="pointer-auto w-full flex flex-col items-center">
+                <button id="btn-toggle-ladder" class="dungeon-panel text-violet-200 hover:text-amber-200 text-[11px] font-bold px-3.5 py-1 rounded-t-xl border-b-0 cursor-pointer transition">
+                    <span id="ladder-toggle-label">收合音階樓梯對照條</span>
+                </button>
+                <div id="scale-ladder-wrap" class="dungeon-panel w-full rounded-2xl px-2.5 py-2">
+                    <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-violet-300/90 font-bold px-1 mb-1" title="點擊試聽・相鄰＝級進｜跨過＝跳進">
+                        <span>↓ 低</span>
+                        <span>音階樓梯</span>
+                        <span>高 ↑</span>
+                    </div>
+                    <div id="scale-ladder-steps" class="grid grid-cols-9 gap-1 sm:gap-1.5">
+                        <!-- Dynamically populated 9 notes: Si3 to Do5 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Hint -->
+            <div id="controls-hint" class="text-[10px] sm:text-xs font-bold text-violet-200/75 bg-slate-950/55 px-3 py-0.5 rounded-full border border-violet-400/20">
+                點擊石板或鍵盤 <span class="text-amber-300">方向鍵 / WASD</span> 跳躍 ・ <span class="text-amber-300">空白鍵</span> 重聽基準音 ・ 拖曳空白處可微調視角
+            </div>
+        </div>
+    </div>
+
+    <!-- START / MENU MODAL -->
+    <div id="start-modal" class="fixed inset-0 z-30 modal-backdrop flex items-center justify-center p-4">
+            <div class="bg-[#16122b]/95 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-2 border-amber-400/60 relative overflow-hidden text-slate-100">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-violet-500 to-amber-400"></div>
+
+            <!-- Cute Explorer Tomato SVG -->
+            <div class="flex justify-center mb-3">
+                <div class="w-20 h-20 rounded-full bg-violet-950 border-2 border-amber-400/70 flex items-center justify-center shadow-[0_0_25px_rgba(250,204,21,0.3)]">
+                    <svg viewBox="0 0 100 100" class="w-16 h-16">
+                        <ellipse cx="50" cy="58" rx="34" ry="30" fill="#ef4444"/>
+                        <ellipse cx="37" cy="47" rx="9" ry="5" fill="#fca5a5" opacity="0.6" transform="rotate(-25 37 47)"/>
+                        <path d="M50 28 L42 18 L50 23 L58 18 L50 28 Z" fill="#16a34a"/>
+                        <path d="M50 30 L32 25 L41 35 L28 40 L44 38 L50 45 L56 38 L72 40 L59 35 L68 25 Z" fill="#22c55e"/>
+                        <circle cx="38" cy="57" r="4.2" fill="#0f172a"/>
+                        <circle cx="62" cy="57" r="4.2" fill="#0f172a"/>
+                        <circle cx="39.5" cy="55.5" r="1.5" fill="#ffffff"/>
+                        <circle cx="63.5" cy="55.5" r="1.5" fill="#ffffff"/>
+                        <ellipse cx="30" cy="63" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.85"/>
+                        <ellipse cx="70" cy="63" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.85"/>
+                        <path d="M43 65 Q50 72 57 65" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-black text-center text-amber-300 mb-1 tracking-wide">
+                小番茄！逃出地下城
+            </h1>
+            <p class="text-center text-xs sm:text-sm font-bold text-violet-300 mb-3">
+                不好好認音就會變成番茄炒蛋！踏上正確音名逃出迷宮吧！
+            </p>
+
+            <!-- Start Modal Label Mode Switcher -->
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span class="text-xs font-bold text-violet-200">音名顯示：</span>
+                <div class="bg-[#120d26]/80 border border-amber-400/40 rounded-xl p-1 flex items-center gap-1">
+                    <button type="button" data-label-mode="zhuyin" class="label-mode-btn active rounded-lg px-3 py-1 text-xs font-black cursor-pointer">注音</button>
+                    <button type="button" data-label-mode="solfege" class="label-mode-btn rounded-lg px-3 py-1 text-xs font-black cursor-pointer">唱名</button>
+                    <button type="button" data-label-mode="both" class="label-mode-btn rounded-lg px-3 py-1 text-xs font-black cursor-pointer">雙顯</button>
+                </div>
+            </div>
+
+            <!-- Music Theory Summary & Collapsible Details -->
+            <div class="flex items-center justify-between gap-2 mb-4 bg-[#1b1538]/75 border border-amber-400/45 rounded-2xl px-4 py-2.5">
+                <span class="text-sm sm:text-base font-black text-amber-200">相鄰＝級進，跨過＝跳進</span>
+                <button id="btn-toggle-theory" type="button" class="shrink-0 text-xs font-black bg-violet-500/30 hover:bg-violet-500/50 text-violet-100 border border-violet-400/40 rounded-lg px-2.5 py-1 cursor-pointer transition">？詳細說明</button>
+            </div>
+            <div id="theory-details" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <div class="bg-[#1b1538]/75 border border-violet-400/45 rounded-2xl p-3.5">
+                    <div class="flex items-center gap-2 font-black text-violet-300 text-base mb-1">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 20h4v-4h4v-4h4V8h4"/>
+                        </svg>
+                        <span>級進（Stepwise）</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        移動到<strong class="text-violet-300">相鄰隔壁</strong>的音（±1 步）！
+
+                        <span id="card-step-ex" class="text-xs text-slate-400">例：ㄉㄛ → ㄖㄨㄟ（向上）、ㄖㄨㄟ → ㄉㄛ（向下）</span>
+                    </p>
+                </div>
+                <div class="bg-[#1b1538]/75 border border-amber-400/45 rounded-2xl p-3.5">
+                    <div class="flex items-center gap-2 font-black text-amber-300 text-base mb-1">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 17c4-8 10-8 15-2"/>
+                            <polyline points="15 15 20 15 19 10"/>
+                        </svg>
+                        <span>跳進（Skipwise）</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        <strong class="text-amber-300">跨過至少 1 個音</strong>（±2 步以上）！
+
+                        <span id="card-skip-ex" class="text-xs text-slate-400">例：ㄖㄨㄟ → ㄈㄚ（向上）、ㄖㄨㄟ → 低音ㄒㄧ（向下）</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Difficulty Badges -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-5 text-xs font-black text-amber-100">
+                <span class="bg-amber-500/15 border border-amber-400/45 rounded-full px-3 py-1">⏱ 第 2 關起限時</span>
+                <span class="bg-amber-500/15 border border-amber-400/45 rounded-full px-3 py-1">❤ 3 點生命</span>
+                <span class="bg-amber-500/15 border border-amber-400/45 rounded-full px-3 py-1">⚡ 快答 +50</span>
+            </div>
+
+            <button id="btn-continue-game" class="hidden game-btn w-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-base sm:text-lg py-3.5 px-5 rounded-2xl cursor-pointer mb-3">
+                繼續目前探險
+            </button>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-start-escape" class="game-btn flex-1 bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-base sm:text-lg py-3.5 px-5 rounded-2xl cursor-pointer">
+                    逃出迷宮（10 關）
+                </button>
+                <button id="btn-start-endless" class="game-btn flex-1 bg-gradient-to-b from-violet-500 to-violet-700 text-white font-black text-base sm:text-lg py-3.5 px-5 rounded-2xl cursor-pointer">
+                    無盡地下城
+                </button>
+            </div>
+            <button id="btn-start-interval" class="game-btn w-full mt-3 bg-gradient-to-b from-violet-600 to-violet-800 border-2 border-amber-400/70 text-amber-200 font-black text-base sm:text-lg py-3.5 px-5 rounded-2xl cursor-pointer">
+                跳進度數（1～8 度）
+            </button>
+        </div>
+    </div>
+
+    <!-- VICTORY / GAME OVER SUMMARY MODAL -->
+    <div id="result-modal" class="hidden fixed inset-0 z-30 modal-backdrop flex items-center justify-center p-4">
+            <div class="bg-[#16122b]/95 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-2 border-amber-400 text-center text-slate-100">
+            <div id="result-emblem" class="flex justify-center mb-3">
+                <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center">
+                    <svg class="w-9 h-9 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                        <path d="M4 22h16"/>
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                    </svg>
+                </div>
+            </div>
+            <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-amber-300 mb-1">成功逃出地下城迷宮！</h2>
+            <p id="result-subtitle" class="text-sm font-bold text-violet-300 mb-5">太厲害了！你是樂理探險大師！</p>
+
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <div class="bg-[#1e173f]/85 border border-amber-400/40 rounded-2xl p-3">
+                    <div class="text-xs font-bold text-amber-300">總得分</div>
+                    <div id="res-score" class="text-2xl font-black text-amber-100">0</div>
+                </div>
+                <div class="bg-[#1e173f]/85 border border-amber-400/40 rounded-2xl p-3">
+                    <div class="text-xs font-bold text-amber-300">正確率</div>
+                    <div id="res-accuracy" class="text-2xl font-black text-amber-100">100%</div>
+                </div>
+                <div class="bg-[#1e173f]/85 border border-amber-400/40 rounded-2xl p-3">
+                    <div class="text-xs font-bold text-amber-300">最高連勝</div>
+                    <div id="res-combo" class="text-2xl font-black text-amber-100">0</div>
+                </div>
+            </div>
+
+            <!-- Per-Category Mastery Breakdown -->
+            <div class="bg-[#120d26]/70 rounded-2xl p-4 border border-amber-400/25 mb-6 text-left">
+                <div id="res-breakdown-title" class="text-xs font-black text-amber-300 tracking-wider mb-2.5">四種題型掌握度</div>
+                <div id="res-breakdown" class="space-y-2.5 text-sm font-bold">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-play-again" class="game-btn flex-1 bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-base py-3.5 px-5 rounded-2xl cursor-pointer">
+                    再闖一次迷宮
+                </button>
+                <button id="btn-go-endless" class="game-btn flex-1 bg-gradient-to-b from-violet-500 to-violet-700 text-white font-black text-base py-3.5 px-5 rounded-2xl cursor-pointer">
+                    進入無盡地下城
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-flash" class="fixed inset-0 z-40 pointer-events-none" style="background: radial-gradient(circle at 50% 42%, rgba(255,244,200,0.95) 0%, rgba(250,204,21,0.5) 48%, rgba(250,204,21,0) 78%); opacity: 0;"></div>
+
+    <div id="victory-banner" class="hidden fixed inset-0 z-[35] flex items-center justify-center pointer-events-none">
+        <div class="text-center animate-pop">
+            <div class="golden-title text-4xl sm:text-6xl font-black tracking-widest">成功逃出地下城！</div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+         * 1. MUSIC THEORY DATA (STRICT C MAJOR SCALE: Si3 idx 2 to Do5 idx 10)
+         * ========================================================================= */
+        const SCALE = [
+            { scaleIndex: 2,  name: 'Si',  display: 'Si',  zhuyin: 'ㄒㄧ',  zhuyinDisplay: 'ㄒㄧ',  octaveHint: 'low',  freq: 246.94, color: '#a855f7' }, // Si3
+            { scaleIndex: 3,  name: 'Do',  display: 'Do',  zhuyin: 'ㄉㄛ',  zhuyinDisplay: 'ㄉㄛ',  octaveHint: 'mid',  freq: 261.63, color: '#ef4444' }, // Do4
+            { scaleIndex: 4,  name: 'Re',  display: 'Re',  zhuyin: 'ㄖㄨㄟ', zhuyinDisplay: 'ㄖㄨㄟ', octaveHint: 'mid',  freq: 293.66, color: '#f97316' }, // Re4
+            { scaleIndex: 5,  name: 'Mi',  display: 'Mi',  zhuyin: 'ㄇㄧ',  zhuyinDisplay: 'ㄇㄧ',  octaveHint: 'mid',  freq: 329.63, color: '#eab308' }, // Mi4
+            { scaleIndex: 6,  name: 'Fa',  display: 'Fa',  zhuyin: 'ㄈㄚ',  zhuyinDisplay: 'ㄈㄚ',  octaveHint: 'mid',  freq: 349.23, color: '#22c55e' }, // Fa4
+            { scaleIndex: 7,  name: 'Sol', display: 'Sol', zhuyin: 'ㄙㄛ',  zhuyinDisplay: 'ㄙㄛ',  octaveHint: 'mid',  freq: 392.00, color: '#06b6d4' }, // Sol4
+            { scaleIndex: 8,  name: 'La',  display: 'La',  zhuyin: 'ㄌㄚ',  zhuyinDisplay: 'ㄌㄚ',  octaveHint: 'mid',  freq: 440.00, color: '#3b82f6' }, // La4
+            { scaleIndex: 9,  name: 'Si',  display: 'Si',  zhuyin: 'ㄒㄧ',  zhuyinDisplay: 'ㄒㄧ',  octaveHint: 'mid',  freq: 493.88, color: '#8b5cf6' }, // Si4
+            { scaleIndex: 10, name: 'Do',  display: 'Do',  zhuyin: 'ㄉㄛ',  zhuyinDisplay: 'ㄉㄛ',  octaveHint: 'high', freq: 523.25, color: '#ec4899' }  // Do5
+        ];
+
+        function getNote(scaleIndex) {
+            return SCALE.find((n) => n.scaleIndex === scaleIndex) || SCALE[1];
+        }
+
+        function octaveDotHTML(noteObj) {
+            if (!noteObj || !noteObj.octaveHint || noteObj.octaveHint === 'mid') return '';
+            return noteObj.octaveHint === 'low'
+                ? '<span class="oct-dot oct-dot-low">●</span>'
+                : '<span class="oct-dot oct-dot-high">●</span>';
+        }
+
+        function formatNoteLabel(noteObj, includeOctave = false, mode = state.labelMode) {
+            if (!noteObj) return '';
+            const zh = noteObj.zhuyin;
+            const sf = noteObj.name;
+            let base;
+            if (mode === 'zhuyin') base = zh;
+            else if (mode === 'solfege') base = sf;
+            else base = `${zh} (${sf})`;
+            if (!includeOctave || !noteObj.octaveHint || noteObj.octaveHint === 'mid') return base;
+            return (noteObj.octaveHint === 'low' ? '低音' : '高音') + base;
+        }
+
+        function getSkippedNoteNames(fromIdx, toIdx) {
+            const min = Math.min(fromIdx, toIdx);
+            const max = Math.max(fromIdx, toIdx);
+            const skipped = [];
+            for (let s = min + 1; s < max; s++) {
+                const n = getNote(s);
+                if (n) skipped.push(formatNoteLabel(n, false));
+            }
+            return skipped.join('、');
+        }
+
+        const QUESTION_TYPES = {
+            step_up:   { key: 'step_up',   label: '級進向上', hint: '往上找相鄰的下一個音（+1 步）', check: (d) => d === 1 },
+            step_down: { key: 'step_down', label: '級進向下', hint: '往下找相鄰的前一個音（-1 步）', check: (d) => d === -1 },
+            skip_up:   { key: 'skip_up',   label: '跳進向上', hint: '往上跨過至少 1 個音（+2～+4 步）', check: (d) => d >= 2 },
+            skip_down: { key: 'skip_down', label: '跳進向下', hint: '往下跨過至少 1 個音（-2～-4 步）', check: (d) => d <= -2 }
+        };
+
+        const DIRECTIONS = {
+            front: { dx: 0,  dz: -1 },
+            left:  { dx: -1, dz:  0 },
+            right: { dx: 1,  dz:  0 }
+        };
+
+        const TILE_SPACING = 2.55;
+        const TOTAL_ESCAPE_ROUNDS = 10;
+        const CORRIDOR_HALF_WIDTH = 2; // Grid X bounded within [-2, +2] inside the dungeon hall
+
+        /* =========================================================================
+         * 2. WEB AUDIO API WARM PIANO / HARP SYNTHESIZER
+         * ========================================================================= */
+        class DungeonMusicAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            ensureContext() {
+                if (this.muted) return;
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+
+            playNote(scaleIndex, delay = 0, duration = 0.85, volume = 0.34) {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const note = getNote(scaleIndex);
+                    if (!note) return;
+
+                    const now = this.ctx.currentTime + delay;
+                    const oscMain = this.ctx.createOscillator();
+                    const oscHarp = this.ctx.createOscillator();
+                    const harpGain = this.ctx.createGain();
+                    const filter = this.ctx.createBiquadFilter();
+                    const env = this.ctx.createGain();
+
+                    oscMain.type = 'sine';
+                    oscMain.frequency.setValueAtTime(note.freq, now);
+
+                    // Bright harp/piano 2nd harmonic
+                    oscHarp.type = 'triangle';
+                    oscHarp.frequency.setValueAtTime(note.freq * 2, now);
+                    harpGain.gain.setValueAtTime(0.16, now);
+                    harpGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.55);
+
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(2800, now);
+                    filter.frequency.exponentialRampToValueAtTime(850, now + duration);
+
+                    env.gain.setValueAtTime(0.001, now);
+                    env.gain.linearRampToValueAtTime(volume, now + 0.015);
+                    env.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                    oscMain.connect(filter);
+                    oscHarp.connect(harpGain);
+                    harpGain.connect(filter);
+                    filter.connect(env);
+                    env.connect(this.ctx.destination);
+
+                    oscMain.start(now);
+                    oscHarp.start(now);
+                    oscMain.stop(now + duration + 0.05);
+                    oscHarp.stop(now + duration + 0.05);
+                } catch (e) {}
+            }
+
+            playCorrectInterval(fromScaleIdx, toScaleIdx) {
+                if (this.muted) return;
+                this.playNote(fromScaleIdx, 0.03, 0.45, 0.28);
+                this.playNote(toScaleIdx, 0.28, 0.8, 0.36);
+
+                // Sparkly dungeon-clear triad arpeggio
+                const chord = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                chord.forEach((f, idx) => {
+                    try {
+                        this.ensureContext();
+                        if (!this.ctx) return;
+                        const now = this.ctx.currentTime + 0.52 + idx * 0.07;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now);
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.48);
+                    } catch (e) {}
+                });
+            }
+
+            playShieldBounce(wrongScaleIdx) {
+                if (this.muted) return;
+                this.playNote(wrongScaleIdx, 0, 0.28, 0.24);
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime + 0.22;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(130, now + 0.24);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } catch (e) {}
+            }
+
+            playVictoryFanfare() {
+                if (this.muted) return;
+                const notes = [
+                    { f: 523.25, t: 0.0, d: 0.25 },
+                    { f: 659.25, t: 0.14, d: 0.25 },
+                    { f: 783.99, t: 0.28, d: 0.25 },
+                    { f: 1046.50, t: 0.44, d: 0.9 }
+                ];
+                notes.forEach((n) => {
+                    try {
+                        this.ensureContext();
+                        if (!this.ctx) return;
+                        const now = this.ctx.currentTime + n.t;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(n.f, now);
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + n.d + 0.05);
+                    } catch (e) {}
+                });
+            }
+
+            playHoverTick() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(720, now);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.045);
+                } catch (e) {}
+            }
+
+            playTickWarning() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } catch (e) {}
+            }
+
+            playTimeoutFail() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [260, 195].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                        gain.gain.setValueAtTime(0.09, now + idx * 0.14);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.14);
+                        osc.stop(now + idx * 0.14 + 0.24);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        const audio = new DungeonMusicAudio();
+
+        /* =========================================================================
+         * 3. GAME STATE
+         * ========================================================================= */
+        const state = {
+            mode: 'escape', // 'escape' (10 rounds) or 'endless'
+            labelMode: 'zhuyin', // 'zhuyin' (default) | 'solfege' | 'both'
+            isPlaying: false,
+            isAnimating: false,
+            pausedRun: false,
+            round: 1,
+            score: 0,
+            hp: 3,
+            maxHp: 3,
+            timerActive: false,
+            timerMax: 0,
+            timerLeft: 0,
+            lastTickSec: -1,
+            combo: 0,
+            maxCombo: 0,
+            totalAttempts: 0,
+            correctCount: 0,
+            roundHadMistake: false,
+            warmupNoticeShown: false,
+            recentQuestionKeys: [],
+            showLadder: true,
+            showSubHint: false,
+            lastLadderHighlight: { idx: null, status: null },
+            lastFeedbackMeta: null,
+
+            gridX: 0,
+            gridZ: 0,
+            centerScaleIdx: 3, // Round 1 starts on Do4 (scaleIndex 3)
+            currentQuestion: QUESTION_TYPES.step_up,
+            options: [],
+
+            stats: {
+                step_up:   { right: 0, total: 0 },
+                step_down: { right: 0, total: 0 },
+                skip_up:   { right: 0, total: 0 },
+                skip_down: { right: 0, total: 0 },
+                interval:  { right: 0, total: 0 }
+            },
+            intervalStats: {
+                1: { right: 0, total: 0 },
+                2: { right: 0, total: 0 },
+                3: { right: 0, total: 0 },
+                4: { right: 0, total: 0 },
+                5: { right: 0, total: 0 },
+                6: { right: 0, total: 0 },
+                7: { right: 0, total: 0 },
+                8: { right: 0, total: 0 }
+            },
+            lastIntervalDegree: null
+        };
+
+        // Round 1: Warm-up (0s = unlimited). Round 2+: Escalating countdown pressure.
+        function getRoundTimeLimit(roundNum) {
+            if (roundNum <= 1) return 0;
+            const table = { 2: 12.0, 3: 10.5, 4: 9.5, 5: 8.5, 6: 8.0, 7: 7.5, 8: 7.0 };
+            if (table[roundNum]) return table[roundNum];
+            return Math.max(5.0, 6.5 - (roundNum - 9) * 0.25);
+        }
+
+        /* =========================================================================
+         * 4. THREE.JS DUNGEON SCENE & POOLED LIGHTING
+         * ========================================================================= */
+        let scene, camera, renderer, dirLight;
+        let tomatoGroup, tomatoBody, tomatoLeftArm, tomatoRightArm, tomatoGlowLight;
+        let redShieldGroup, redShieldMat, redShieldRingMat;
+        let exitGateGroup, exitPortcullis, exitPortalMat, exitGateLight;
+        let exitGateTargetPos = new THREE.Vector3(0, 0, -28);
+        let exitGateOpening = false;
+        let exitGateOpenProgress = 0;
+
+        let centerTileObj = null;
+        let trailTiles = [];
+        let sinkingTiles = [];
+        let particles = [];
+        let emberParticles = [];
+        let dungeonChunks = new Map(); // chunkIdx -> { group, torches: [{pos, flame}] }
+        let torchLightPool = [];       // Pooled PointLights for smooth 60fps mobile performance
+        let hoveredOption = null;
+
+        // Camera smooth follow & subtle drag orbit
+        const camTarget = new THREE.Vector3(0, 0.5, 0);
+        const camCurrentLook = new THREE.Vector3(0, 0.5, 0);
+        let camYawOffset = 0;
+        let camPitchOffset = 0;
+        let isPointerDown = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let lastPointerPos = { x: 0, y: 0 };
+        let pointerDragged = false;
+
+        let jumpAnim = null;
+        let gameSession = 0;
+        const raycaster = new THREE.Raycaster();
+        const mouseNDC = new THREE.Vector2();
+        const clock = new THREE.Clock();
+
+        // Shared Dungeon Materials (reused for high performance)
+        let matStoneWall, matStoneDark, matStoneFloor, matCrystalCyan, matCrystalPurple, matIron;
+        let matTorchHandle, matTorchFlame, matTorchHalo;
+        let geoTorchHandle, geoTorchFlame, geoTorchHalo;
+        let sharedMats = new Set();
+        let sharedGeos = new Set();
+        let trailPuffs = [];
+        let shockwaves = [];
+        let floatingTexts = [];
+        let dishItems = [];
+        let steamWisps = [];
+        let omeletteMode = false;
+        let magicCircleGroup, magicRingA, magicRingB, tomatoBeam;
+        let matLightShaft, matTomatoBeam, matMagicRingA, matMagicRingB, matGlowDisc;
+        let geoLightShaft, geoTomatoBeam, geoMagicRingA, geoMagicRingB, geoGlowDisc, geoTrailPuff;
+
+        function createStoneBrickTexture(baseHex, lineHex) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Subtle stone grain
+            for (let i = 0; i < 400; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 6, 4);
+            }
+
+            ctx.strokeStyle = lineHex;
+            ctx.lineWidth = 5;
+            const rows = 4;
+            const rowH = 256 / rows;
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(256, y);
+                ctx.stroke();
+
+                const offset = (r % 2) * 64;
+                for (let x = offset; x < 256; x += 128) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + rowH);
+                    ctx.stroke();
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function initThreeScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            // Deep mystical blue-purple dungeon atmosphere
+            scene.background = new THREE.Color(0x110d24);
+            scene.fog = new THREE.FogExp2(0x15102c, 0.032);
+
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || window.innerHeight;
+            camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 140);
+            camera.position.set(0, 8.8, 9.8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Dungeon Ambient & Cool Moonlight
+            const hemiLight = new THREE.HemisphereLight(0x818cf8, 0x1e1b4b, 0.72);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xc7d2fe, 0.55);
+            dirLight.position.set(6, 18, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            const dirShadowCam = dirLight.shadow.camera;
+            dirShadowCam.left = -14;
+            dirShadowCam.right = 14;
+            dirShadowCam.top = 14;
+            dirShadowCam.bottom = -14;
+            dirShadowCam.far = 60;
+            dirShadowCam.updateProjectionMatrix();
+            scene.add(dirLight);
+            scene.add(dirLight.target);
+
+            // Pooled warm flickering Torch PointLights (4 active nearest lights)
+            for (let i = 0; i < 4; i++) {
+                const pl = new THREE.PointLight(0xff8c2b, 2.2, 16, 1.6);
+                pl.position.set(0, -100, 0);
+                scene.add(pl);
+                torchLightPool.push(pl);
+            }
+
+            // Shared Dungeon Materials
+            const wallTex = createStoneBrickTexture('#2b2448', '#17122b');
+            wallTex.repeat.set(2, 2);
+            matStoneWall = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+
+            const floorTex = createStoneBrickTexture('#1e1938', '#110d24');
+            floorTex.repeat.set(4, 4);
+            matStoneFloor = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92 });
+
+            matStoneDark = new THREE.MeshStandardMaterial({ color: 0x373059, roughness: 0.78 });
+            matCrystalCyan = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85, roughness: 0.2
+            });
+            matCrystalPurple = new THREE.MeshStandardMaterial({
+                color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.85, roughness: 0.2
+            });
+            matIron = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.35 });
+
+            matTorchHandle = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+            matTorchFlame = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+            matTorchHalo = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45 });
+            geoTorchHandle = new THREE.CylinderGeometry(0.08, 0.05, 0.9, 6);
+            geoTorchFlame = new THREE.ConeGeometry(0.22, 0.58, 7);
+            geoTorchHalo = new THREE.SphereGeometry(0.32, 8, 8);
+
+            const shaftCanvas = document.createElement('canvas');
+            shaftCanvas.width = 64;
+            shaftCanvas.height = 256;
+            const sctx = shaftCanvas.getContext('2d');
+            const sg = sctx.createLinearGradient(0, 0, 0, 256);
+            sg.addColorStop(0, 'rgba(255, 238, 180, 0.6)');
+            sg.addColorStop(0.55, 'rgba(255, 226, 140, 0.18)');
+            sg.addColorStop(1, 'rgba(255, 220, 120, 0)');
+            sctx.fillStyle = sg;
+            sctx.fillRect(0, 0, 64, 256);
+            sctx.globalCompositeOperation = 'destination-in';
+            const hg = sctx.createLinearGradient(0, 0, 64, 0);
+            hg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            hg.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
+            hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            sctx.fillStyle = hg;
+            sctx.fillRect(0, 0, 64, 256);
+            const shaftTex = new THREE.CanvasTexture(shaftCanvas);
+            matLightShaft = new THREE.MeshBasicMaterial({
+                map: shaftTex, transparent: true, opacity: 0.16,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            geoLightShaft = new THREE.PlaneGeometry(3.4, 13);
+            matTomatoBeam = new THREE.MeshBasicMaterial({
+                map: shaftTex, transparent: true, opacity: 0.07,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            geoTomatoBeam = new THREE.CylinderGeometry(1.25, 1.75, 10, 18, 1, true);
+
+            const glowCanvas = document.createElement('canvas');
+            glowCanvas.width = 128;
+            glowCanvas.height = 128;
+            const gctx = glowCanvas.getContext('2d');
+            const rg = gctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            rg.addColorStop(0, 'rgba(255, 226, 150, 0.9)');
+            rg.addColorStop(0.55, 'rgba(250, 204, 21, 0.28)');
+            rg.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            gctx.fillStyle = rg;
+            gctx.fillRect(0, 0, 128, 128);
+            const glowTex = new THREE.CanvasTexture(glowCanvas);
+            matGlowDisc = new THREE.MeshBasicMaterial({
+                map: glowTex, transparent: true, opacity: 0.24,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            geoGlowDisc = new THREE.CircleGeometry(2.1, 40);
+            matMagicRingA = new THREE.MeshBasicMaterial({
+                color: 0xffc844, transparent: true, opacity: 0.5,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            matMagicRingB = new THREE.MeshBasicMaterial({
+                color: 0xa78bfa, transparent: true, opacity: 0.45,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            geoMagicRingA = new THREE.RingGeometry(1.12, 1.38, 48);
+            geoMagicRingB = new THREE.RingGeometry(0.68, 0.82, 6);
+            geoTrailPuff = new THREE.SphereGeometry(0.18, 6, 6);
+
+            sharedMats = new Set([
+                matStoneWall, matStoneDark, matStoneFloor, matCrystalCyan, matCrystalPurple,
+                matIron, matTorchHandle, matTorchFlame, matTorchHalo, matLightShaft
+            ]);
+            sharedGeos = new Set([
+                geoTorchHandle, geoTorchFlame, geoTorchHalo, geoLightShaft, geoTomatoBeam,
+                geoMagicRingA, geoMagicRingB, geoGlowDisc, geoTrailPuff
+            ]);
+
+            // Build 3D Assets
+            createTomatoCharacter();
+            createMagicSpotlight();
+            createRedMagicShield();
+            createExitGate();
+            initFloatingEmbers();
+
+            window.addEventListener('resize', onWindowResize);
+            setupInteractions(renderer.domElement);
+        }
+
+        /* =========================================================================
+         * 5. PROCEDURAL 3D DUNGEON CORRIDOR, EXIT GATE, TOMATO & TILES
+         * ========================================================================= */
+        function createDungeonChunk(chunkIdx) {
+            const chunkLength = TILE_SPACING * 3;
+            const zCenter = -chunkIdx * chunkLength;
+            const hallHalfW = (CORRIDOR_HALF_WIDTH + 1.45) * TILE_SPACING;
+            const group = new THREE.Group();
+            group.position.set(0, 0, zCenter);
+
+            // Deep dungeon stone floor beneath the raised note slabs
+            const floorGeo = new THREE.PlaneGeometry(hallHalfW * 2 + 2, chunkLength + 0.1);
+            const floorMesh = new THREE.Mesh(floorGeo, matStoneFloor);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.y = -1.35;
+            floorMesh.receiveShadow = true;
+            group.add(floorMesh);
+
+            // Left & Right Stone Brick Walls
+            const wallGeo = new THREE.BoxGeometry(1.4, 9.5, chunkLength + 0.1);
+            [-1, 1].forEach((side) => {
+                const wall = new THREE.Mesh(wallGeo, matStoneWall);
+                wall.position.set(side * (hallHalfW + 0.7), 3.2, 0);
+                wall.receiveShadow = true;
+                group.add(wall);
+
+                // Stone Pillar
+                const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 9.8, 1.3), matStoneDark);
+                pillar.position.set(side * (hallHalfW - 0.15), 3.3, 0);
+                pillar.castShadow = true;
+                pillar.receiveShadow = true;
+                group.add(pillar);
+
+                // Pillar Base & Cap
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.5, 1.65), matStoneDark);
+                cap.position.set(side * (hallHalfW - 0.15), -1.1, 0);
+                group.add(cap);
+            });
+
+            // Wall Torches on Left & Right Pillars
+            const torches = [];
+            [-1, 1].forEach((side) => {
+                const tx = side * (hallHalfW - 0.9);
+                const ty = 2.65;
+                const tz = 0.25;
+
+                // Torch handle
+                const handle = new THREE.Mesh(geoTorchHandle, matTorchHandle);
+                handle.position.set(tx, ty - 0.35, tz);
+                handle.rotation.z = side * 0.28;
+                group.add(handle);
+
+                // Glowing Flame Core
+                const flame = new THREE.Mesh(geoTorchFlame, matTorchFlame);
+                flame.position.set(tx - side * 0.12, ty + 0.25, tz);
+                group.add(flame);
+
+                // Outer Flame Halo
+                const halo = new THREE.Mesh(geoTorchHalo, matTorchHalo);
+                halo.position.copy(flame.position);
+                group.add(halo);
+
+                torches.push({
+                    worldPos: new THREE.Vector3(tx - side * 0.25, ty + 0.35, zCenter + tz),
+                    flame,
+                    halo,
+                    phase: Math.random() * Math.PI * 2
+                });
+            });
+
+            // Magic Light Shafts
+            const shafts = [];
+            [-1, 1].forEach((side, si) => {
+                const shaft = new THREE.Mesh(geoLightShaft, matLightShaft);
+                shaft.position.set(side * 3.4, 5.6, si === 0 ? -2.3 : 2.3);
+                shaft.rotation.y = side * 0.42;
+                group.add(shaft);
+                shafts.push({ mesh: shaft, phase: Math.random() * Math.PI * 2 });
+            });
+
+            // Occasional Glowing Magic Crystals near the walls
+            if (Math.abs(chunkIdx) % 2 === 1) {
+                const side = chunkIdx % 4 === 1 ? -1 : 1;
+                const crystalMat = side === -1 ? matCrystalCyan : matCrystalPurple;
+                const cluster = new THREE.Group();
+                for (let k = 0; k < 3; k++) {
+                    const h = 0.7 + k * 0.35;
+                    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), crystalMat);
+                    shard.scale.set(0.7, h * 1.4, 0.7);
+                    shard.position.set((k - 1) * 0.28, h * 0.4, (k % 2) * 0.22);
+                    shard.rotation.z = (k - 1) * 0.24;
+                    cluster.add(shard);
+                }
+                cluster.position.set(side * (hallHalfW - 1.1), -1.25, -1.6);
+                group.add(cluster);
+            }
+
+            scene.add(group);
+            return { group, torches, shafts };
+        }
+
+        function disposeDungeonChunk(chunkData) {
+            if (!chunkData || !chunkData.group) return;
+            scene.remove(chunkData.group);
+            chunkData.group.traverse((child) => {
+                if (!child.isMesh) return;
+                if (child.geometry && !sharedGeos.has(child.geometry)) child.geometry.dispose();
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach((m) => {
+                    if (m && !sharedMats.has(m)) {
+                        if (m.map) m.map.dispose();
+                        m.dispose();
+                    }
+                });
+            });
+        }
+
+        function updateDungeonChunks() {
+            const chunkLength = TILE_SPACING * 3;
+            const currentChunk = Math.round((-state.gridZ * TILE_SPACING) / chunkLength);
+
+            // Ensure chunks exist from 2 behind to 7 ahead
+            for (let c = currentChunk - 2; c <= currentChunk + 7; c++) {
+                if (!dungeonChunks.has(c)) {
+                    dungeonChunks.set(c, createDungeonChunk(c));
+                }
+            }
+
+            // Dispose far-behind chunks to keep Endless mode lightweight
+            for (const [cIdx, chunkData] of dungeonChunks.entries()) {
+                if (cIdx < currentChunk - 4 || cIdx > currentChunk + 9) {
+                    disposeDungeonChunk(chunkData);
+                    dungeonChunks.delete(cIdx);
+                }
+            }
+        }
+
+        function createExitGate() {
+            exitGateGroup = new THREE.Group();
+
+            const goldStoneMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.35,
+                roughness: 0.4,
+                metalness: 0.4
+            });
+            const archStoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65 });
+
+            // Left & Right Grand Gate Pillars
+            [-2.4, 2.4].forEach((px) => {
+                const p = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.2, 1.3), archStoneMat);
+                p.position.set(px, 2.1, 0);
+                exitGateGroup.add(p);
+
+                const trim = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.55, 1.45), goldStoneMat);
+                trim.position.set(px, 5.1, 0);
+                exitGateGroup.add(trim);
+            });
+
+            // Top Archway Lintel
+            const topBeam = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.2, 1.5), archStoneMat);
+            topBeam.position.set(0, 5.8, 0);
+            exitGateGroup.add(topBeam);
+
+            // Glowing Golden Emblem on Top of Gate
+            const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), goldStoneMat);
+            emblem.position.set(0, 6.95, 0.15);
+            exitGateGroup.add(emblem);
+
+            // Shimmering Golden Exit Portal Plane
+            exitPortalMat = new THREE.MeshBasicMaterial({
+                color: 0xfef08a,
+                transparent: true,
+                opacity: 0.38,
+                side: THREE.DoubleSide
+            });
+            const portal = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.4), exitPortalMat);
+            portal.position.set(0, 2.3, -0.2);
+            exitGateGroup.add(portal);
+
+            // Movable Iron Portcullis (Gate Bars)
+            exitPortcullis = new THREE.Group();
+            for (let x = -1.6; x <= 1.61; x += 0.64) {
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 5.4, 8), matIron);
+                bar.position.set(x, 2.2, 0.1);
+                exitPortcullis.add(bar);
+            }
+            for (let y = 0.5; y <= 4.5; y += 1.25) {
+                const cross = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.14, 0.16), matIron);
+                cross.position.set(0, y, 0.1);
+                exitPortcullis.add(cross);
+            }
+            exitGateGroup.add(exitPortcullis);
+
+            // Warm Golden Exit PointLight
+            exitGateLight = new THREE.PointLight(0xfacc15, 3.2, 22, 1.4);
+            exitGateLight.position.set(0, 3.2, 1.2);
+            exitGateGroup.add(exitGateLight);
+
+            exitGateGroup.position.copy(exitGateTargetPos);
+            scene.add(exitGateGroup);
+        }
+
+        function updateExitGatePlacement() {
+            if (state.mode !== 'escape') {
+                exitGateGroup.visible = false;
+                return;
+            }
+            exitGateGroup.visible = true;
+            const remaining = Math.max(0, TOTAL_ESCAPE_ROUNDS - state.round + 1);
+            // Gate gets closer every single round; on Round 10 it stands directly beyond the front tile!
+            const targetZ = (state.gridZ - (remaining + 1.15)) * TILE_SPACING;
+            const targetX = remaining <= 2 ? state.gridX * TILE_SPACING : state.gridX * TILE_SPACING * 0.4;
+            exitGateTargetPos.set(targetX, -0.35, targetZ);
+        }
+
+        function createTomatoCharacter() {
+            tomatoGroup = new THREE.Group();
+
+            const bodyHolder = new THREE.Group();
+            tomatoGroup.add(bodyHolder);
+            tomatoBody = bodyHolder;
+
+            // Bright plump red tomato body
+            const redMat = new THREE.MeshStandardMaterial({
+                color: 0xef4444,
+                emissive: 0x450a0a,
+                emissiveIntensity: 0.25,
+                roughness: 0.26,
+                metalness: 0.06
+            });
+            const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 24), redMat);
+            bodyMesh.scale.set(1.06, 0.9, 1.02);
+            bodyMesh.position.y = 0.62;
+            bodyMesh.castShadow = true;
+            bodyHolder.add(bodyMesh);
+
+            // Green star calyx leaves
+            const greenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 });
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 6), greenMat);
+                leaf.position.set(Math.cos(a) * 0.14, 1.1, Math.sin(a) * 0.14);
+                leaf.rotation.z = -Math.cos(a) * 1.18;
+                leaf.rotation.x = Math.sin(a) * 1.18;
+                bodyHolder.add(leaf);
+            }
+            const stem = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.05, 0.22, 8),
+                new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 })
+            );
+            stem.position.set(0, 1.22, 0);
+            stem.rotation.z = 0.18;
+            bodyHolder.add(stem);
+
+            // Shiny Eyes & Smile
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
+            const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
+
+            [-0.19, 0.19].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 14), eyeMat);
+                eye.position.set(ex, 0.68, 0.52);
+                bodyHolder.add(eye);
+
+                const shine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), shineMat);
+                shine.position.set(ex + 0.022, 0.705, 0.578);
+                bodyHolder.add(shine);
+
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), cheekMat);
+                cheek.scale.set(1.2, 0.65, 0.4);
+                cheek.position.set(ex * 1.55, 0.56, 0.49);
+                bodyHolder.add(cheek);
+            });
+
+            const smile = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 16, Math.PI), eyeMat);
+            smile.position.set(0, 0.58, 0.54);
+            smile.rotation.z = Math.PI;
+            bodyHolder.add(smile);
+
+            // Little Arms & Feet
+            const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+            const armGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.28, 8);
+            tomatoLeftArm = new THREE.Mesh(armGeo, limbMat);
+            tomatoLeftArm.position.set(-0.62, 0.58, 0.05);
+            tomatoLeftArm.rotation.z = 0.75;
+            bodyHolder.add(tomatoLeftArm);
+
+            tomatoRightArm = new THREE.Mesh(armGeo, limbMat);
+            tomatoRightArm.position.set(0.62, 0.58, 0.05);
+            tomatoRightArm.rotation.z = -0.75;
+            bodyHolder.add(tomatoRightArm);
+
+            const footGeo = new THREE.SphereGeometry(0.095, 10, 10);
+            [-0.2, 0.2].forEach((fx) => {
+                const foot = new THREE.Mesh(footGeo, limbMat);
+                foot.scale.set(0.85, 0.6, 1.3);
+                foot.position.set(fx, 0.1, 0.06);
+                tomatoGroup.add(foot);
+            });
+
+            // Warm Explorer Glow attached to Tomato so it illuminates nearby stone tiles
+            tomatoGlowLight = new THREE.PointLight(0xffedd5, 1.9, 10.5, 1.5);
+            tomatoGlowLight.position.set(0, 1.8, 0.4);
+            tomatoGroup.add(tomatoGlowLight);
+
+            scene.add(tomatoGroup);
+        }
+
+        function createMagicSpotlight() {
+            magicCircleGroup = new THREE.Group();
+            const disc = new THREE.Mesh(geoGlowDisc, matGlowDisc);
+            disc.rotation.x = -Math.PI / 2;
+            disc.position.y = 0.01;
+            magicCircleGroup.add(disc);
+            magicRingA = new THREE.Mesh(geoMagicRingA, matMagicRingA);
+            magicRingA.rotation.x = -Math.PI / 2;
+            magicRingA.position.y = 0.02;
+            magicCircleGroup.add(magicRingA);
+            magicRingB = new THREE.Mesh(geoMagicRingB, matMagicRingB);
+            magicRingB.rotation.x = -Math.PI / 2;
+            magicRingB.position.y = 0.035;
+            magicCircleGroup.add(magicRingB);
+            scene.add(magicCircleGroup);
+
+            tomatoBeam = new THREE.Mesh(geoTomatoBeam, matTomatoBeam);
+            tomatoBeam.position.set(0, 5.2, 0);
+            scene.add(tomatoBeam);
+        }
+
+        function createRedMagicShield() {
+            redShieldGroup = new THREE.Group();
+            redShieldMat = new THREE.MeshBasicMaterial({
+                color: 0xef4444,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide
+            });
+            const hex = new THREE.Mesh(new THREE.CircleGeometry(0.95, 6), redShieldMat);
+            redShieldGroup.add(hex);
+
+            redShieldRingMat = new THREE.MeshBasicMaterial({
+                color: 0xfca5a5,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.02, 6), redShieldRingMat);
+            redShieldGroup.add(ring);
+
+            redShieldGroup.visible = false;
+            scene.add(redShieldGroup);
+        }
+
+        function initFloatingEmbers() {
+            const emberGeo = new THREE.SphereGeometry(0.055, 6, 6);
+            for (let i = 0; i < 36; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: i % 3 === 0 ? 0xfef08a : 0xf97316,
+                    transparent: true,
+                    opacity: 0.75
+                });
+                const m = new THREE.Mesh(emberGeo, mat);
+                m.userData = {
+                    offsetX: (Math.random() - 0.5) * 16,
+                    offsetZ: (Math.random() - 0.5) * 20 - 4,
+                    y: Math.random() * 6,
+                    speedY: 0.45 + Math.random() * 0.65,
+                    phase: Math.random() * Math.PI * 2
+                };
+                scene.add(m);
+                emberParticles.push(m);
+            }
+        }
+
+        // Ultra-legible High-Contrast Dungeon Stone Slab Texture (Supports 注音 / 唱名 / 雙顯)
+        function createTileTopTexture(noteObj, variant = 'option', labelMode = state.labelMode) {
+            const size = 384;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            if (variant === 'center') {
+                // Illuminated slate-grey center stone (matching storyboard with dungeon glow)
+                ctx.fillStyle = '#94a3b8';
+            } else if (variant === 'trail') {
+                ctx.fillStyle = '#334155';
+            } else {
+                // Crisp bright parchment-stone slab for high legibility against dark dungeon
+                ctx.fillStyle = '#f8fafc';
+            }
+            ctx.fillRect(0, 0, size, size);
+
+            // Subtle stone bevel inner frame
+            ctx.strokeStyle = variant === 'center' ? '#facc15' : (variant === 'trail' ? '#475569' : '#cbd5e1');
+            ctx.lineWidth = variant === 'center' ? 22 : 16;
+            ctx.strokeRect(11, 11, size - 22, size - 22);
+
+            const isCenter = variant === 'center';
+
+            // Pitch color accent bar
+            ctx.fillStyle = noteObj.color;
+            ctx.globalAlpha = variant === 'trail' ? 0.55 : 0.94;
+            if (isCenter) {
+                ctx.fillRect(34, 344, size - 68, 16);
+            } else {
+                ctx.fillRect(34, 28, size - 68, 20);
+            }
+            ctx.globalAlpha = 1.0;
+
+            const zhFontStack = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+            const sfFontStack = 'Nunito, "Noto Sans TC", sans-serif';
+            const mainTextColor = variant === 'trail' ? '#e2e8f0' : '#0f172a';
+            const subTextColor = variant === 'trail' ? '#94a3b8' : '#334155';
+
+            // Carved stone glow/emboss shadow
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = variant === 'trail' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.85)';
+            ctx.shadowBlur = variant === 'trail' ? 6 : 8;
+            ctx.shadowOffsetY = 2;
+
+            const mainTextY = isCenter ? 268 : size / 2 + 14;
+
+            if (labelMode === 'zhuyin') {
+                const isThreeChar = noteObj.zhuyin.length >= 3; // e.g., ㄖㄨㄟ
+                ctx.fillStyle = mainTextColor;
+                ctx.font = `900 ${isCenter ? (isThreeChar ? 88 : 112) : (isThreeChar ? 94 : 118)}px ${zhFontStack}`;
+                ctx.fillText(noteObj.zhuyin, size / 2, mainTextY);
+            } else if (labelMode === 'solfege') {
+                const isThreeChar = noteObj.name.length >= 3; // e.g., Sol
+                ctx.fillStyle = mainTextColor;
+                ctx.font = `900 ${isCenter ? (isThreeChar ? 118 : 132) : (isThreeChar ? 124 : 140)}px ${sfFontStack}`;
+                ctx.fillText(noteObj.name, size / 2, mainTextY);
+            } else {
+                // 'both': Big Zhuyin on top, smaller Solfege below
+                const isThreeChar = noteObj.zhuyin.length >= 3;
+                ctx.fillStyle = mainTextColor;
+                ctx.font = `900 ${isCenter ? (isThreeChar ? 76 : 88) : (isThreeChar ? 80 : 98)}px ${zhFontStack}`;
+                ctx.fillText(noteObj.zhuyin, size / 2, isCenter ? 238 : size * 0.45);
+
+                ctx.fillStyle = subTextColor;
+                ctx.font = `900 ${isCenter ? 50 : 58}px ${sfFontStack}`;
+                ctx.fillText(noteObj.name, size / 2, isCenter ? 308 : size * 0.74);
+            }
+
+            // Reset shadow before drawing octave dot indicator
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+
+            // Octave dot indicator for Si3 (low) and Do5 (high)
+            if (noteObj.octaveHint === 'low') {
+                ctx.fillStyle = variant === 'trail' ? '#c084fc' : '#6d28d9';
+                const dotX = isCenter ? 42 : size / 2;
+                const dotY = isCenter ? 322 : (labelMode === 'both' ? size * 0.89 : size * 0.82);
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 13, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (noteObj.octaveHint === 'high') {
+                ctx.fillStyle = variant === 'trail' ? '#f472b6' : '#db2777';
+                const dotX = isCenter ? 42 : size / 2;
+                const dotY = isCenter ? 200 : (labelMode === 'both' ? size * 0.21 : size * 0.23);
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 13, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function createTileMesh(gx, gz, scaleIndex, variant = 'option') {
+            const noteObj = getNote(scaleIndex);
+            const meshGroup = new THREE.Group();
+            const baseY = variant === 'trail' ? -0.08 : 0;
+            meshGroup.position.set(gx * TILE_SPACING, variant === 'option' ? -1.4 : baseY, gz * TILE_SPACING);
+
+            const tileW = 2.05;
+            const tileH = 0.42;
+
+            // Carved stone side material
+            const sideColor = variant === 'center' ? 0x64748b : (variant === 'trail' ? 0x1e293b : 0x475569);
+            const sideMat = new THREE.MeshStandardMaterial({ color: sideColor, roughness: 0.78 });
+            const topTex = createTileTopTexture(noteObj, variant, state.labelMode);
+            const topMat = new THREE.MeshStandardMaterial({
+                map: topTex,
+                roughness: 0.45,
+                metalness: 0.05
+            });
+
+            // BoxGeometry material order: [+x, -x, +y (top), -y, +z, -z]
+            const materials = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+            const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(tileW, tileH, tileW), materials);
+            hitMesh.position.y = -tileH / 2;
+            hitMesh.castShadow = true;
+            hitMesh.receiveShadow = true;
+            meshGroup.add(hitMesh);
+
+            // Stone pedestal base beneath slab
+            const pedMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(tileW * 0.82, 0.95, tileW * 0.82),
+                matStoneDark
+            );
+            pedMesh.position.y = -tileH - 0.475;
+            pedMesh.receiveShadow = true;
+            meshGroup.add(pedMesh);
+
+            // Glowing rune border ring around top edge
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: variant === 'center' ? 0xfacc15 : (variant === 'trail' ? 0x38bdf8 : 0xfacc15),
+                transparent: true,
+                opacity: variant === 'center' ? 0.55 : (variant === 'trail' ? 0.25 : 0),
+                side: THREE.DoubleSide
+            });
+            const glowRing = new THREE.Mesh(
+                new THREE.RingGeometry(tileW * 0.52, tileW * 0.62, 4),
+                glowMat
+            );
+            glowRing.rotation.x = -Math.PI / 2;
+            glowRing.rotation.z = Math.PI / 4;
+            glowRing.position.y = 0.025;
+            meshGroup.add(glowRing);
+
+            scene.add(meshGroup);
+
+            return {
+                gx,
+                gz,
+                scaleIndex,
+                variant,
+                dirName: null,
+                meshGroup,
+                hitMesh,
+                topMat,
+                sideMat,
+                glowMat,
+                baseY,
+                riseProgress: variant === 'option' ? 0 : 1,
+                flashTimer: 0
+            };
+        }
+
+        function disposeTileObj(tile) {
+            if (!tile) return;
+            if (tile.meshGroup) {
+                scene.remove(tile.meshGroup);
+                tile.meshGroup.traverse((child) => {
+                    if (child.isMesh && child.geometry) {
+                        child.geometry.dispose();
+                    }
+                });
+            }
+            if (tile.topMat) {
+                if (tile.topMat.map) tile.topMat.map.dispose();
+                tile.topMat.dispose();
+            }
+            if (tile.sideMat) tile.sideMat.dispose();
+            if (tile.glowMat) tile.glowMat.dispose();
+        }
+
+        function refreshAllTileTextures() {
+            const allTiles = [];
+            if (centerTileObj) allTiles.push(centerTileObj);
+            state.options.forEach((t) => allTiles.push(t));
+            trailTiles.forEach((t) => allTiles.push(t));
+            sinkingTiles.forEach((t) => allTiles.push(t));
+
+            allTiles.forEach((tile) => {
+                if (!tile || !tile.topMat) return;
+                const oldMap = tile.topMat.map;
+                tile.topMat.map = createTileTopTexture(getNote(tile.scaleIndex), tile.variant, state.labelMode);
+                tile.topMat.needsUpdate = true;
+                if (oldMap) oldMap.dispose();
+            });
+        }
+
+        function spawnParticles(wx, wy, wz, count = 26, goldenOnly = false) {
+            const palette = goldenOnly
+                ? [0xfef08a, 0xfacc15, 0xf59e0b, 0x4ade80]
+                : [0xfacc15, 0x4ade80, 0x38bdf8, 0xf472b6, 0xef4444, 0xc084fc];
+
+            for (let i = 0; i < count; i++) {
+                const geo = i % 2 === 0
+                    ? new THREE.OctahedronGeometry(0.14, 0)
+                    : new THREE.BoxGeometry(0.16, 0.16, 0.06);
+                const mat = new THREE.MeshBasicMaterial({ color: palette[i % palette.length] });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(wx, wy + 0.7, wz);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2.0 + Math.random() * 3.8;
+                particles.push({
+                    mesh,
+                    vx: Math.cos(angle) * speed,
+                    vy: 4.5 + Math.random() * 4.0,
+                    vz: Math.sin(angle) * speed,
+                    rotX: (Math.random() - 0.5) * 10,
+                    rotY: (Math.random() - 0.5) * 10,
+                    life: 1.0
+                });
+                scene.add(mesh);
+            }
+        }
+
+        function showScreenFlash() {
+            const el = document.getElementById('screen-flash');
+            if (!el) return;
+            el.classList.remove('flash-run');
+            void el.offsetWidth;
+            el.classList.add('flash-run');
+        }
+
+        function spawnConfetti(wx, wy, wz, count = 24) {
+            const palette = [0xf472b6, 0x60a5fa, 0xfacc15, 0x4ade80, 0xc084fc, 0xfb923c];
+            for (let i = 0; i < count; i++) {
+                const geo = i % 2 === 0
+                    ? new THREE.BoxGeometry(0.14, 0.26, 0.02)
+                    : new THREE.PlaneGeometry(0.2, 0.2);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: palette[i % palette.length],
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.95
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(wx, wy + 0.7, wz);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.6 + Math.random() * 3.2;
+                particles.push({
+                    mesh,
+                    vx: Math.cos(angle) * speed,
+                    vy: 3.8 + Math.random() * 3.6,
+                    vz: Math.sin(angle) * speed,
+                    rotX: (Math.random() - 0.5) * 12,
+                    rotY: (Math.random() - 0.5) * 12,
+                    life: 1.25
+                });
+                scene.add(mesh);
+            }
+        }
+
+        function spawnShockwave(wx, wz) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xffe08a,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            const mesh = new THREE.Mesh(geoMagicRingA, mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.set(wx, 0.06, wz);
+            mesh.scale.setScalar(0.55);
+            scene.add(mesh);
+            shockwaves.push({ mesh, life: 0.55, maxLife: 0.55 });
+        }
+
+        function spawnJumpTrail(wx, wy, wz) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xffd97a,
+                transparent: true,
+                opacity: 0.55,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const mesh = new THREE.Mesh(geoTrailPuff, mat);
+            mesh.position.set(wx, wy, wz);
+            mesh.scale.setScalar(0.85);
+            scene.add(mesh);
+            trailPuffs.push({ mesh, life: 0.42, maxLife: 0.42, scale0: 0.85 });
+        }
+
+        function spawnFloatingScore(wx, wy, wz, pts) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '900 76px Nunito, sans-serif';
+            const grad = ctx.createLinearGradient(0, 20, 0, 108);
+            grad.addColorStop(0, '#fff7cf');
+            grad.addColorStop(0.55, '#facc15');
+            grad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = grad;
+            ctx.shadowColor = 'rgba(250, 204, 21, 0.9)';
+            ctx.shadowBlur = 16;
+            ctx.fillText(`+${pts}`, 128, 68);
+            const tex = new THREE.CanvasTexture(c);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.position.set(wx, wy, wz);
+            sprite.scale.set(2.3, 1.15, 1);
+            scene.add(sprite);
+            floatingTexts.push({ sprite, life: 1.15, maxLife: 1.15 });
+        }
+
+        function startPortalCelebration(session) {
+            showScreenFlash();
+            const gatePos = exitGateGroup.position;
+            spawnShockwave(gatePos.x, gatePos.z + 0.6);
+            spawnConfetti(gatePos.x, 1.4, gatePos.z, 34);
+            if (exitGateLight) exitGateLight.intensity = 8.5;
+
+            const banner = document.getElementById('victory-banner');
+            if (banner) {
+                banner.classList.remove('hidden');
+                const inner = banner.firstElementChild;
+                if (inner) {
+                    inner.classList.remove('animate-pop');
+                    void inner.offsetWidth;
+                    inner.classList.add('animate-pop');
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    if (session !== gameSession) return;
+                    const fx = (Math.random() - 0.5) * 11;
+                    const fz = gatePos.z - 3 + (Math.random() - 0.5) * 9;
+                    spawnConfetti(fx, 2.6 + Math.random() * 3.2, fz, 26);
+                    spawnShockwave(fx, fz);
+                }, 260 + i * 330);
+            }
+
+            setTimeout(() => {
+                if (session !== gameSession) return;
+                if (banner) banner.classList.add('hidden');
+                showResultModal(true);
+            }, 2150);
+        }
+
+        function spawnOmeletteDish(wx, wz) {
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 0.12, 28), plateMat);
+            plate.position.set(wx, 0.06, wz);
+            plate.receiveShadow = true;
+            scene.add(plate);
+            dishItems.push(plate);
+
+            const eggMatA = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 });
+            const eggMatB = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 });
+            for (let i = 0; i < 5; i++) {
+                const egg = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), i % 2 ? eggMatA : eggMatB);
+                const a = (i / 5) * Math.PI * 2 + 0.6;
+                egg.scale.set(1.25, 0.38, 1);
+                egg.position.set(wx + Math.cos(a) * 1.15, 0.16, wz + Math.sin(a) * 1.15);
+                egg.rotation.y = a;
+                scene.add(egg);
+                dishItems.push(egg);
+            }
+
+            const wedgeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+            for (let i = 0; i < 3; i++) {
+                const wedge = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), wedgeMat);
+                const a = (i / 3) * Math.PI * 2 + 1.8;
+                wedge.scale.set(1.15, 0.42, 0.8);
+                wedge.position.set(wx + Math.cos(a) * 0.95, 0.18, wz + Math.sin(a) * 0.95);
+                scene.add(wedge);
+                dishItems.push(wedge);
+            }
+        }
+
+        function spawnSteamWisps(wx, wz) {
+            for (let i = 0; i < 4; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.16,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const mesh = new THREE.Mesh(geoTrailPuff, mat);
+                const bx = wx + (Math.random() - 0.5) * 1.2;
+                const bz = wz + (Math.random() - 0.5) * 1.2;
+                mesh.position.set(bx, 0.6 + i * 0.45, bz);
+                mesh.scale.setScalar(0.7 + i * 0.18);
+                scene.add(mesh);
+                steamWisps.push({ mesh, baseX: bx, baseZ: bz, phase: Math.random() * Math.PI * 2, speed: 0.35 + Math.random() * 0.25 });
+            }
+        }
+
+        function startOmeletteScene(reasonText) {
+            const session = gameSession;
+            const spotX = tomatoGroup.position.x;
+            const spotZ = tomatoGroup.position.z;
+            omeletteMode = true;
+
+            jumpAnim = {
+                type: 'collapse',
+                elapsed: 0,
+                collapseDuration: 0.5,
+                onComplete: () => {
+                    spawnOmeletteDish(spotX, spotZ);
+                    spawnSteamWisps(spotX, spotZ);
+                }
+            };
+
+            setTimeout(() => {
+                if (session !== gameSession) return;
+                showResultModal(false, reasonText);
+            }, 1400);
+        }
+
+        /* =========================================================================
+         * 6. STRICT MUSIC THEORY & FORWARD-ADVANCING MAZE GENERATOR
+         * ========================================================================= */
+        function generateRoundConfig(roundNum, centerIdx, gx) {
+            if (state.mode === 'interval') {
+                return generateIntervalRoundConfig(roundNum, centerIdx, gx);
+            }
+
+            // Dynamic Maze Generator with Unique Solution & Forward Progression
+            const candidates = [];
+            if (centerIdx <= 9) candidates.push(QUESTION_TYPES.step_up);
+            if (centerIdx >= 3) candidates.push(QUESTION_TYPES.step_down);
+            if (centerIdx <= 8 && centerIdx >= 3) candidates.push(QUESTION_TYPES.skip_up);
+            if (centerIdx >= 4 && centerIdx <= 9) candidates.push(QUESTION_TYPES.skip_down);
+
+            let filtered = candidates.filter((q) => !state.recentQuestionKeys.includes(q.key));
+            if (filtered.length === 0) filtered = candidates;
+
+            // Keep scale balanced near the middle
+            if (centerIdx <= 3) {
+                const up = filtered.filter((q) => q.key === 'step_up' || q.key === 'skip_up');
+                if (up.length) filtered = up;
+            } else if (centerIdx >= 9) {
+                const down = filtered.filter((q) => q.key === 'step_down' || q.key === 'skip_down');
+                if (down.length) filtered = down;
+            }
+
+            const question = filtered[Math.floor(Math.random() * filtered.length)];
+            const centerNote = getNote(centerIdx);
+
+            // 1. Pick unique correct target (different note name from center)
+            const validTargets = SCALE.filter((n) => {
+                const d = n.scaleIndex - centerIdx;
+                if (n.name === centerNote.name) return false;
+                if (question.key === 'step_up') return d === 1;
+                if (question.key === 'step_down') return d === -1;
+                if (question.key === 'skip_up') return d >= 2 && d <= 4;
+                if (question.key === 'skip_down') return d <= -2 && d >= -4;
+                return false;
+            });
+            const correctNote = validTargets[Math.floor(Math.random() * validTargets.length)];
+
+            // 2. Pick 2~3 distractors strictly failing question.check(d), with ZERO duplicate note names
+            const usedNames = new Set([centerNote.name, correctNote.name]);
+            const distractorCandidates = SCALE.filter((n) => {
+                if (usedNames.has(n.name)) return false;
+                const d = n.scaleIndex - centerIdx;
+                return !question.check(d);
+            });
+
+            // Shuffle & deduplicate by note name (so Si3 & Si4 or Do4 & Do5 never appear together)
+            for (let i = distractorCandidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [distractorCandidates[i], distractorCandidates[j]] = [distractorCandidates[j], distractorCandidates[i]];
+            }
+
+            const chosenDistractors = [];
+            for (const cand of distractorCandidates) {
+                if (!usedNames.has(cand.name)) {
+                    usedNames.add(cand.name);
+                    chosenDistractors.push(cand);
+                    if (chosenDistractors.length === 3) break;
+                }
+            }
+
+            return { question, optionSpecs: buildOptionSpecs(correctNote, chosenDistractors, roundNum, gx) };
+        }
+
+        function generateIntervalRoundConfig(roundNum, centerIdx, gx) {
+            const availableDegrees = [];
+            for (let n = 1; n <= 8; n++) {
+                if (SCALE.some((t) => Math.abs(t.scaleIndex - centerIdx) === n - 1)) availableDegrees.push(n);
+            }
+            let degreePool = availableDegrees.filter((n) => n !== state.lastIntervalDegree);
+            if (degreePool.length === 0) degreePool = availableDegrees;
+            const degree = degreePool[Math.floor(Math.random() * degreePool.length)];
+            state.lastIntervalDegree = degree;
+
+            const centerNote = getNote(centerIdx);
+            const stepDist = degree - 1;
+
+            const upIdx = centerIdx + stepDist;
+            const downIdx = centerIdx - stepDist;
+            const dirOptions = [];
+            if (stepDist > 0 && upIdx <= 10) dirOptions.push(1);
+            if (stepDist > 0 && downIdx >= 2) dirOptions.push(-1);
+            const dirSign = stepDist === 0 ? 0 : dirOptions[Math.floor(Math.random() * dirOptions.length)];
+            const correctNote = stepDist === 0
+                ? centerNote
+                : getNote(dirSign > 0 ? upIdx : downIdx);
+            const oppositeNote = (stepDist > 0 && dirOptions.length === 2)
+                ? getNote(dirSign > 0 ? downIdx : upIdx)
+                : null;
+
+            const usedNames = new Set([centerNote.name, correctNote.name]);
+            const distractorCandidates = SCALE.filter((t) => {
+                if (usedNames.has(t.name)) return false;
+                if (oppositeNote && t.scaleIndex === oppositeNote.scaleIndex) return false;
+                return !questionCheck(stepDist, dirSign, t.scaleIndex - centerIdx);
+            });
+            for (let i = distractorCandidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [distractorCandidates[i], distractorCandidates[j]] = [distractorCandidates[j], distractorCandidates[i]];
+            }
+            if (oppositeNote && !usedNames.has(oppositeNote.name)) {
+                distractorCandidates.unshift(oppositeNote);
+            }
+
+            const chosenDistractors = [];
+            for (const cand of distractorCandidates) {
+                if (!usedNames.has(cand.name)) {
+                    usedNames.add(cand.name);
+                    chosenDistractors.push(cand);
+                    if (chosenDistractors.length === 3) break;
+                }
+            }
+
+            const dirText = dirSign > 0 ? '（往上）' : (dirSign < 0 ? '（往下）' : '（同音）');
+            const degreeHints = {
+                1: '1 度＝和基準音一樣的音',
+                8: dirSign > 0 ? '8 度＝同名的高八度音' : '8 度＝同名的低八度音'
+            };
+            const question = {
+                key: 'interval',
+                degree,
+                dirSign,
+                label: `跳進 ${degree} 度${dirText}`,
+                hint: degreeHints[degree] || `${dirSign > 0 ? '往上' : '往下'}找 ${degree} 度的音`,
+                check: (d) => questionCheck(stepDist, dirSign, d)
+            };
+
+            return { question, optionSpecs: buildOptionSpecs(correctNote, chosenDistractors, roundNum, gx) };
+        }
+
+        function questionCheck(stepDist, dirSign, d) {
+            if (dirSign === 0) return d === 0;
+            return d === dirSign * stepDist;
+        }
+
+        function buildOptionSpecs(correctNote, chosenDistractors, roundNum, gx) {
+            // 3. Assign directions prioritizing forward (-Z) and valid corridor lateral moves
+            const validForwardDirs = ['front'];
+            if (gx > -CORRIDOR_HALF_WIDTH) validForwardDirs.push('left');
+            if (gx < CORRIDOR_HALF_WIDTH) validForwardDirs.push('right');
+
+            // On final escape round, always place correct answer straight ahead toward the Exit Gate!
+            let correctDir = 'front';
+            if (!(state.mode === 'escape' && roundNum === TOTAL_ESCAPE_ROUNDS)) {
+                if (Math.random() < 0.62 || validForwardDirs.length === 1) {
+                    correctDir = 'front';
+                } else {
+                    const sideDirs = validForwardDirs.filter((d) => d !== 'front');
+                    correctDir = sideDirs[Math.floor(Math.random() * sideDirs.length)];
+                }
+            }
+
+            const remainingDirs = ['front', 'left', 'right'].filter((d) => {
+                if (d === correctDir) return false;
+                if (d === 'left' && gx <= -CORRIDOR_HALF_WIDTH) return false;
+                if (d === 'right' && gx >= CORRIDOR_HALF_WIDTH) return false;
+                return true;
+            });
+
+            // Shuffle remaining directions
+            for (let i = remainingDirs.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [remainingDirs[i], remainingDirs[j]] = [remainingDirs[j], remainingDirs[i]];
+            }
+
+            const optionSpecs = [{ dirName: correctDir, scaleIndex: correctNote.scaleIndex }];
+            chosenDistractors.forEach((dNote, idx) => {
+                if (idx < remainingDirs.length) {
+                    optionSpecs.push({ dirName: remainingDirs[idx], scaleIndex: dNote.scaleIndex });
+                }
+            });
+
+            return optionSpecs;
+        }
+
+        /* =========================================================================
+         * 7. BOARD MANAGEMENT & ROUND PROGRESSION
+         * ========================================================================= */
+        function clearAllTiles() {
+            if (centerTileObj) { disposeTileObj(centerTileObj); centerTileObj = null; }
+            state.options.forEach((o) => disposeTileObj(o));
+            state.options = [];
+            trailTiles.forEach((t) => disposeTileObj(t));
+            trailTiles = [];
+            sinkingTiles.forEach((t) => disposeTileObj(t));
+            sinkingTiles = [];
+            hoveredOption = null;
+        }
+
+        function removeTrailAt(gx, gz) {
+            for (let i = trailTiles.length - 1; i >= 0; i--) {
+                if (trailTiles[i].gx === gx && trailTiles[i].gz === gz) {
+                    disposeTileObj(trailTiles[i]);
+                    trailTiles.splice(i, 1);
+                }
+            }
+        }
+
+        function setupRound(playBaseNote = true) {
+            hoveredOption = null;
+            state.roundHadMistake = false;
+
+            // Configure Round 2+ countdown timer
+            state.timerMax = getRoundTimeLimit(state.round);
+            state.timerLeft = state.timerMax;
+            state.timerActive = state.isPlaying && state.timerMax > 0;
+            state.lastTickSec = Math.ceil(state.timerLeft);
+
+            removeTrailAt(state.gridX, state.gridZ);
+
+            if (centerTileObj) disposeTileObj(centerTileObj);
+            centerTileObj = createTileMesh(state.gridX, state.gridZ, state.centerScaleIdx, 'center');
+
+            const { question, optionSpecs } = generateRoundConfig(state.round, state.centerScaleIdx, state.gridX);
+            state.currentQuestion = question;
+            state.recentQuestionKeys.push(question.key);
+            if (state.recentQuestionKeys.length > 2) state.recentQuestionKeys.shift();
+            state.stats[question.key].total++;
+            if (question.degree) state.intervalStats[question.degree].total++;
+
+            state.options = [];
+            optionSpecs.forEach((spec) => {
+                const dir = DIRECTIONS[spec.dirName];
+                const gx = state.gridX + dir.dx;
+                const gz = state.gridZ + dir.dz;
+                removeTrailAt(gx, gz);
+                const tile = createTileMesh(gx, gz, spec.scaleIndex, 'option');
+                tile.dirName = spec.dirName;
+                state.options.push(tile);
+            });
+
+            tomatoGroup.position.set(state.gridX * TILE_SPACING, 0, state.gridZ * TILE_SPACING);
+            camTarget.set(state.gridX * TILE_SPACING, 0.5, state.gridZ * TILE_SPACING - 0.8);
+
+            updateDungeonChunks();
+            updateExitGatePlacement();
+            updateHUD();
+            updateTimerUI();
+            renderScaleLadder();
+
+            if (state.isPlaying && state.round === 2) {
+                showFeedbackToast('⏱ 限時倒數啟動！', false);
+            }
+
+            if (playBaseNote) {
+                const session = gameSession;
+                setTimeout(() => {
+                    if (session === gameSession && state.isPlaying) {
+                        audio.playNote(state.centerScaleIdx, 0, 0.72, 0.34);
+                    }
+                }, 260);
+            }
+        }
+
+        function startGame(mode) {
+            audio.ensureContext();
+            gameSession++;
+            jumpAnim = null;
+            if (redShieldGroup) {
+                redShieldGroup.visible = false;
+                redShieldMat.opacity = 0;
+                redShieldRingMat.opacity = 0;
+            }
+            if (tomatoBody) {
+                tomatoBody.rotation.set(0, 0, 0);
+                tomatoBody.scale.set(1, 1, 1);
+            }
+            if (tomatoGroup) tomatoGroup.rotation.set(0, 0, 0);
+            particles.forEach((p) => {
+                scene.remove(p.mesh);
+                p.mesh.geometry.dispose();
+                p.mesh.material.dispose();
+            });
+            particles = [];
+            trailPuffs.forEach((tp) => {
+                scene.remove(tp.mesh);
+                tp.mesh.material.dispose();
+            });
+            trailPuffs = [];
+            shockwaves.forEach((sw) => {
+                scene.remove(sw.mesh);
+                sw.mesh.material.dispose();
+            });
+            shockwaves = [];
+            floatingTexts.forEach((ft) => {
+                scene.remove(ft.sprite);
+                if (ft.sprite.material.map) ft.sprite.material.map.dispose();
+                ft.sprite.material.dispose();
+            });
+            floatingTexts = [];
+            const dishMats = new Set();
+            dishItems.forEach((m) => {
+                scene.remove(m);
+                if (m.geometry) m.geometry.dispose();
+                if (m.material) dishMats.add(m.material);
+            });
+            dishMats.forEach((m) => m.dispose());
+            dishItems = [];
+            steamWisps.forEach((sw) => {
+                scene.remove(sw.mesh);
+                sw.mesh.material.dispose();
+            });
+            steamWisps = [];
+            omeletteMode = false;
+            document.getElementById('victory-banner').classList.add('hidden');
+            if (exitGateLight) exitGateLight.intensity = 3.2;
+
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('result-modal').classList.add('hidden');
+            document.getElementById('btn-continue-game').classList.add('hidden');
+            hideFeedbackToast();
+
+            clearAllTiles();
+
+            state.mode = mode;
+            state.isPlaying = true;
+            state.isAnimating = false;
+            state.pausedRun = false;
+            state.round = 1;
+            state.score = 0;
+            state.hp = state.maxHp;
+            state.timerActive = false;
+            state.timerMax = 0;
+            state.timerLeft = 0;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.totalAttempts = 0;
+            state.correctCount = 0;
+            state.warmupNoticeShown = false;
+            state.recentQuestionKeys = [];
+            state.gridX = 0;
+            state.gridZ = 0;
+            state.centerScaleIdx = 3 + Math.floor(Math.random() * 7);
+            state.stats = {
+                step_up:   { right: 0, total: 0 },
+                step_down: { right: 0, total: 0 },
+                skip_up:   { right: 0, total: 0 },
+                skip_down: { right: 0, total: 0 },
+                interval:  { right: 0, total: 0 }
+            };
+            state.intervalStats = {
+                1: { right: 0, total: 0 },
+                2: { right: 0, total: 0 },
+                3: { right: 0, total: 0 },
+                4: { right: 0, total: 0 },
+                5: { right: 0, total: 0 },
+                6: { right: 0, total: 0 },
+                7: { right: 0, total: 0 },
+                8: { right: 0, total: 0 }
+            };
+            state.lastIntervalDegree = null;
+
+            exitGateOpening = false;
+            exitGateOpenProgress = 0;
+            if (exitPortcullis) exitPortcullis.position.y = 0;
+            if (exitPortalMat) exitPortalMat.opacity = 0.38;
+
+            camYawOffset = 0;
+            camPitchOffset = 0;
+            camTarget.set(0, 0.5, -0.8);
+            camCurrentLook.set(0, 0.5, -0.8);
+
+            setupRound(true);
+        }
+
+        /* =========================================================================
+         * 8. PLAYER SELECTION, SHIELD BOUNCE & EXIT GATE FINALE
+         * ========================================================================= */
+        function handleOptionSelect(optionObj) {
+            if (!state.isPlaying || state.isAnimating || !optionObj) return;
+
+            audio.ensureContext();
+            state.isAnimating = true;
+            state.timerActive = false;
+            state.totalAttempts++;
+
+            const fromIdx = state.centerScaleIdx;
+            const toIdx = optionObj.scaleIndex;
+            const diff = toIdx - fromIdx;
+            const q = state.currentQuestion;
+            const isCorrect = q.check(diff);
+
+            const startPos = tomatoGroup.position.clone();
+            const endPos = new THREE.Vector3(optionObj.gx * TILE_SPACING, 0, optionObj.gz * TILE_SPACING);
+            const angle = Math.atan2(endPos.x - startPos.x, endPos.z - startPos.z);
+
+            if (isCorrect) {
+                if (!state.roundHadMistake) {
+                    state.stats[q.key].right++;
+                    if (q.degree) state.intervalStats[q.degree].right++;
+                }
+                state.correctCount++;
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+                const speedBonus = (state.timerMax > 0 && state.timerLeft >= state.timerMax * 0.5) ? 50 : 0;
+                const pts = 100 + Math.min(state.combo - 1, 5) * 20 + speedBonus;
+                state.score += pts;
+
+                let healed = false;
+                if (state.combo > 0 && state.combo % 5 === 0 && state.hp < state.maxHp) {
+                    state.hp++;
+                    healed = true;
+                }
+
+                // Sink unchosen option tiles into the dungeon floor
+                state.options.forEach((opt) => {
+                    if (opt !== optionObj) {
+                        sinkingTiles.push(opt);
+                    }
+                });
+                state.options = [optionObj];
+
+                // Light up chosen tile with emerald-gold rune glow
+                optionObj.glowMat.color.setHex(0x4ade80);
+                optionObj.glowMat.opacity = 0.95;
+
+                renderScaleLadder(toIdx, 'ok');
+                audio.playCorrectInterval(fromIdx, toIdx);
+                showScreenFlash();
+                spawnConfetti(endPos.x, 1.1, endPos.z, 22);
+                spawnFloatingScore(endPos.x, 2.1, endPos.z, pts);
+
+                // Educational feedback text (mode-aware)
+                state.lastFeedbackMeta = { type: 'correct', fromIdx, toIdx, q, pts, speedBonus, healed };
+                showFeedbackToast(buildFeedbackMessage(state.lastFeedbackMeta), true);
+
+                const isFinalEscape = (state.mode === 'escape' && state.round >= TOTAL_ESCAPE_ROUNDS);
+
+                jumpAnim = {
+                    type: 'correct',
+                    elapsed: 0,
+                    jumpDuration: 0.42,
+                    celebrateDuration: isFinalEscape ? 0.5 : 0.58,
+                    startPos,
+                    endPos,
+                    targetRotY: angle,
+                    celebrated: false,
+                    onComplete: () => {
+                        // Leave glowing trail stone behind
+                        const trail = createTileMesh(state.gridX, state.gridZ, state.centerScaleIdx, 'trail');
+                        trailTiles.push(trail);
+                        if (trailTiles.length > 10) disposeTileObj(trailTiles.shift());
+
+                        // Remove chosen option from array (setupRound recreates center cleanly)
+                        disposeTileObj(optionObj);
+                        state.options = [];
+
+                        state.gridX = optionObj.gx;
+                        state.gridZ = optionObj.gz;
+                        state.centerScaleIdx = optionObj.scaleIndex;
+
+                        if (isFinalEscape) {
+                            triggerMazeEscapeFinale();
+                        } else {
+                            state.round++;
+                            state.isAnimating = false;
+                            setupRound(true);
+                        }
+                    }
+                };
+
+                updateHUD(true);
+            } else {
+                // Wrong answer: hit glowing red magic shield and bounce back (warm-up round spares HP)
+                const isWarmupRound = state.round === 1;
+                state.roundHadMistake = true;
+                state.combo = 0;
+                if (!isWarmupRound) state.hp = Math.max(0, state.hp - 1);
+                renderScaleLadder(toIdx, 'err');
+                audio.playShieldBounce(toIdx);
+
+                optionObj.glowMat.color.setHex(0xef4444);
+                optionObj.glowMat.opacity = 0.95;
+                optionObj.flashTimer = 0.75;
+
+                // Position red magic shield halfway between center and wrong tile
+                const mid = startPos.clone().lerp(endPos, 0.58);
+                redShieldGroup.position.set(mid.x, 0.95, mid.z);
+                redShieldGroup.rotation.y = angle;
+                redShieldGroup.visible = true;
+
+                // Specific Music Theory Guidance (mode-aware)
+                state.lastFeedbackMeta = { type: 'wrong', fromIdx, toIdx, q };
+                const wrongMsg = buildFeedbackMessage(state.lastFeedbackMeta)
+                    + (isWarmupRound && !state.warmupNoticeShown ? '（暖身關不扣生命喔！）' : '');
+                if (isWarmupRound) state.warmupNoticeShown = true;
+                showFeedbackToast(wrongMsg, false);
+
+                jumpAnim = {
+                    type: 'wrong',
+                    elapsed: 0,
+                    outDuration: 0.24,
+                    bounceDuration: 0.34,
+                    shakeDuration: 0.36,
+                    startPos,
+                    hitPos: startPos.clone().lerp(endPos, 0.45),
+                    targetRotY: angle,
+                    onComplete: () => {
+                        redShieldGroup.visible = false;
+                        tomatoGroup.position.copy(startPos);
+                        tomatoGroup.rotation.y = 0;
+                        tomatoBody.rotation.z = 0;
+                        state.isAnimating = false;
+                        renderScaleLadder();
+                        if (state.hp <= 0) {
+                            triggerGameOver('你變成番茄炒蛋了');
+                        } else if (state.timerMax > 0) {
+                            state.timerActive = true;
+                        }
+                    }
+                };
+
+                updateHUD();
+            }
+        }
+
+        function handleTimeout() {
+            if (!state.isPlaying || state.isAnimating) return;
+            state.timerActive = false;
+            state.roundHadMistake = true;
+            state.combo = 0;
+            state.totalAttempts++;
+            state.hp = Math.max(0, state.hp - 1);
+            audio.playTimeoutFail();
+            updateHUD();
+
+            if (centerTileObj) {
+                centerTileObj.meshGroup.position.x = state.gridX * TILE_SPACING;
+                centerTileObj.meshGroup.position.z = state.gridZ * TILE_SPACING;
+            }
+
+            if (state.hp <= 0) {
+                triggerGameOver('倒數歸零，腳下石板坍塌了！');
+                return;
+            }
+
+            state.timerLeft = state.timerMax;
+            state.lastTickSec = Math.ceil(state.timerLeft);
+            state.timerActive = true;
+            updateTimerUI();
+            state.lastFeedbackMeta = null;
+            showFeedbackToast(`時間到！-1 生命（剩 ${state.hp}）→ 找「${state.currentQuestion.label}」`, false);
+        }
+
+        function triggerGameOver(reasonText) {
+            state.isPlaying = false;
+            state.pausedRun = false;
+            state.timerActive = false;
+            state.isAnimating = false;
+            document.getElementById('btn-continue-game').classList.add('hidden');
+            updateTimerUI();
+            startOmeletteScene(reasonText);
+        }
+
+        function triggerMazeEscapeFinale() {
+            const session = gameSession;
+            state.isPlaying = false;
+            state.pausedRun = false;
+            state.timerActive = false;
+            document.getElementById('btn-continue-game').classList.add('hidden');
+            exitGateOpening = true;
+            audio.playVictoryFanfare();
+            showFeedbackToast('出口大門開啟！成功逃出！', true);
+
+            // Place final center tile under tomato before final leap
+            if (centerTileObj) disposeTileObj(centerTileObj);
+            centerTileObj = createTileMesh(state.gridX, state.gridZ, state.centerScaleIdx, 'center');
+
+            // Update progress bar to 100%
+            document.getElementById('hud-progress-label').textContent = '已抵達出口！';
+            document.getElementById('hud-progress-fill').style.width = '100%';
+            document.getElementById('hud-progress-tomato').style.left = '100%';
+
+            const startPos = tomatoGroup.position.clone();
+            const gatePos = new THREE.Vector3(exitGateGroup.position.x, 0.2, exitGateGroup.position.z - 0.8);
+
+            // Delay slightly while iron portcullis lifts, then leap through the golden archway!
+            setTimeout(() => {
+                if (session !== gameSession) return;
+                jumpAnim = {
+                    type: 'escape',
+                    elapsed: 0,
+                    jumpDuration: 0.85,
+                    startPos,
+                    endPos: gatePos,
+                    onComplete: () => {
+                        state.isAnimating = false;
+                        startPortalCelebration(session);
+                    }
+                };
+            }, 680);
+        }
+
+        /* =========================================================================
+         * 9. HUD, LABEL MODE SWITCHER & UI CONTROLS
+         * ========================================================================= */
+        function buildFeedbackMessage(meta) {
+            if (!meta) return '';
+            const fromStr = formatNoteLabel(getNote(meta.fromIdx), false);
+            const toStr = formatNoteLabel(getNote(meta.toIdx), false);
+            const diff = meta.toIdx - meta.fromIdx;
+            const skipped = getSkippedNoteNames(meta.fromIdx, meta.toIdx);
+
+            if (meta.type === 'correct') {
+                const bonusTags = [];
+                if (meta.speedBonus > 0) bonusTags.push('⚡疾風+50');
+                if (meta.healed) bonusTags.push('❤回復 1');
+                const extra = bonusTags.length ? `（${bonusTags.join(' ')}）` : '';
+                return `${meta.q.label} ✓ +${meta.pts}${extra}`;
+            }
+            const pair = `${fromStr} → ${toStr}`;
+            if (meta.q && meta.q.key === 'interval') {
+                const rightDegree = Math.abs(diff) + 1 === meta.q.degree;
+                const wrongDir = rightDegree && meta.q.dirSign !== 0 && Math.sign(diff) !== meta.q.dirSign;
+                return wrongDir
+                    ? `${pair} 相差 ${meta.q.degree} 度但方向反了 → 你要找的是「${meta.q.label}」`
+                    : `${pair} 相差 ${Math.abs(diff) + 1} 度 → 你要找的是「${meta.q.label}」`;
+            }
+            if (Math.abs(diff) === 1) {
+                return `${pair} 是「${diff === 1 ? '級進向上' : '級進向下'}」（隔壁的音）→ 你要找的是「${meta.q.label}」`;
+            }
+            return `${pair} 是「${diff >= 2 ? '跳進向上' : '跳進向下'}」（跨過 ${skipped}）→ 你要找的是「${meta.q.label}」`;
+        }
+
+        function renderHpHearts() {
+            const wrap = document.getElementById('hud-hp-hearts');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            for (let i = 0; i < state.maxHp; i++) {
+                const isAlive = i < state.hp;
+                const span = document.createElement('span');
+                span.className = `hp-heart inline-flex ${isAlive ? '' : 'lost'}`;
+                span.innerHTML = `<svg class="w-4 h-4 ${isAlive ? 'text-rose-500' : 'text-slate-500'}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+                wrap.appendChild(span);
+            }
+        }
+
+        function updateTimerUI() {
+            const wrap = document.getElementById('hud-timer-wrap');
+            const label = document.getElementById('hud-timer-label');
+            const fill = document.getElementById('hud-timer-fill');
+            const text = document.getElementById('hud-timer-text');
+            if (!wrap || !fill || !text) return;
+
+            if (state.timerMax <= 0) {
+                label.textContent = '暖身關';
+                label.className = 'text-[11px] font-black text-sky-300 whitespace-nowrap';
+                fill.style.width = '100%';
+                fill.classList.remove('urgent');
+                wrap.classList.remove('timer-urgent-box');
+                text.textContent = '無計時';
+                text.className = 'text-[11px] font-black text-sky-200 whitespace-nowrap';
+                return;
+            }
+
+            const pct = Math.max(0, Math.min(100, (state.timerLeft / state.timerMax) * 100));
+            const isUrgent = state.timerLeft <= 3.5;
+
+            label.textContent = '倒數';
+            label.className = `text-[11px] font-black whitespace-nowrap ${isUrgent ? 'text-rose-300' : 'text-amber-300'}`;
+            fill.style.width = `${pct}%`;
+            fill.classList.toggle('urgent', isUrgent);
+            wrap.classList.toggle('timer-urgent-box', isUrgent && state.timerActive);
+            text.textContent = `${Math.max(0, state.timerLeft).toFixed(1)}s`;
+            text.className = `text-xs font-black tabular-nums w-10 text-right ${isUrgent ? 'text-rose-300' : 'text-amber-200'}`;
+        }
+
+        function updateHUD(popScore = false) {
+            const isEscape = state.mode === 'escape';
+            const roundTitles = {
+                escape: `Round ${state.round}`,
+                endless: `無盡迷宮 #${state.round}`,
+                interval: `度數挑戰 #${state.round}`
+            };
+            document.getElementById('hud-round').textContent = roundTitles[state.mode];
+            document.getElementById('hud-prompt').textContent = state.currentQuestion.label;
+            document.getElementById('hud-subhint').textContent = state.currentQuestion.hint;
+            const centerNoteObj = getNote(state.centerScaleIdx);
+            const centerDot = octaveDotHTML(centerNoteObj);
+            document.getElementById('hud-current-note').innerHTML = state.labelMode === 'zhuyin'
+                ? centerNoteObj.zhuyin + centerDot
+                : (state.labelMode === 'solfege' ? centerNoteObj.name + centerDot : `${centerNoteObj.zhuyin}${centerDot} (${centerNoteObj.name})`);
+            document.getElementById('hud-score').textContent = state.score;
+            renderHpHearts();
+
+            // Progress Bar
+            const progBarWrap = document.getElementById('hud-progress-bar-wrap');
+            const switchBtn = document.getElementById('btn-switch-mode');
+            if (isEscape) {
+                const stepsLeft = Math.max(1, TOTAL_ESCAPE_ROUNDS - state.round + 1);
+                const pct = Math.min(100, Math.round(((state.round - 1) / TOTAL_ESCAPE_ROUNDS) * 100));
+                document.getElementById('hud-progress-label').textContent = `出口 ×${stepsLeft}`;
+                document.getElementById('hud-progress-fill').style.width = `${pct}%`;
+                document.getElementById('hud-progress-tomato').style.left = `${pct}%`;
+                progBarWrap.classList.remove('hidden');
+            } else {
+                document.getElementById('hud-progress-label').textContent = `深度 ×${state.round}`;
+                progBarWrap.classList.add('hidden');
+            }
+            const modeOrder = ['escape', 'endless', 'interval'];
+            const modeNames = { escape: '逃出迷宮', endless: '無盡模式', interval: '度數模式' };
+            const nextMode = modeOrder[(modeOrder.indexOf(state.mode) + 1) % modeOrder.length];
+            switchBtn.textContent = `切換${modeNames[nextMode]}`;
+
+            // Combo Streak
+            const comboWrap = document.getElementById('hud-combo-wrap');
+            if (state.combo >= 2) {
+                comboWrap.classList.remove('hidden');
+                document.getElementById('hud-combo').textContent = state.combo;
+            } else {
+                comboWrap.classList.add('hidden');
+            }
+
+            if (popScore) {
+                const badge = document.getElementById('score-badge-box');
+                badge.classList.remove('score-pop');
+                void badge.offsetWidth;
+                badge.classList.add('score-pop');
+            }
+
+            const controlsHint = document.getElementById('controls-hint');
+            if (controlsHint) controlsHint.classList.toggle('hidden', state.round > 1);
+        }
+
+        function renderScaleLadder(highlightIdx = null, status = null) {
+            state.lastLadderHighlight = { idx: highlightIdx, status };
+            const container = document.getElementById('scale-ladder-steps');
+            container.innerHTML = '';
+            SCALE.forEach((note) => {
+                const btn = document.createElement('button');
+                let cls = 'bg-slate-800/90 text-slate-200 border-violet-400/30 hover:bg-violet-900/70';
+                if (note.scaleIndex === state.centerScaleIdx) cls = 'active';
+                else if (highlightIdx === note.scaleIndex && status === 'ok') cls = 'target-ok';
+                else if (highlightIdx === note.scaleIndex && status === 'err') cls = 'target-err';
+
+                btn.type = 'button';
+                btn.className = `ladder-step rounded-xl border-2 py-1 sm:py-1.5 px-0.5 text-center font-black leading-tight cursor-pointer flex flex-col items-center justify-center ${cls}`;
+
+                const noteDot = octaveDotHTML(note);
+                if (state.labelMode === 'both') {
+                    btn.innerHTML = `<span class="text-[11px] sm:text-xs">${note.zhuyin}${noteDot}</span><span class="text-[9px] sm:text-[10px] opacity-85">${note.name}</span>`;
+                } else if (state.labelMode === 'zhuyin') {
+                    btn.classList.add('text-xs', 'sm:text-sm');
+                    btn.innerHTML = note.zhuyin + noteDot;
+                } else {
+                    btn.classList.add('text-xs', 'sm:text-sm');
+                    btn.innerHTML = note.name + noteDot;
+                }
+
+                btn.title = `點擊試聽 ${formatNoteLabel(note, true)}`;
+                btn.addEventListener('click', () => audio.playNote(note.scaleIndex, 0, 0.6, 0.32));
+                container.appendChild(btn);
+            });
+        }
+
+        let toastTimer = null;
+        function showFeedbackToast(message, isSuccess) {
+            const toast = document.getElementById('feedback-toast');
+            toast.textContent = message;
+            toast.className = `pointer-auto max-w-xl w-full rounded-2xl px-4 py-2.5 shadow-xl border-2 text-center font-bold text-xs sm:text-base animate-pop ${
+                isSuccess
+                    ? 'bg-emerald-950/90 text-emerald-200 border-emerald-400/75'
+                    : 'bg-rose-950/90 text-rose-200 border-rose-400/75'
+            }`;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, isSuccess ? 2600 : 3800);
+        }
+
+        function hideFeedbackToast() {
+            const toast = document.getElementById('feedback-toast');
+            if (toast) toast.classList.add('hidden');
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+            }
+        }
+
+        function setLabelMode(mode) {
+            if (!['zhuyin', 'solfege', 'both'].includes(mode)) return;
+            state.labelMode = mode;
+
+            document.querySelectorAll('[data-label-mode]').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.labelMode === mode);
+            });
+
+            const doStr = formatNoteLabel(getNote(3), false, mode);
+            const reStr = formatNoteLabel(getNote(4), false, mode);
+            const faStr = formatNoteLabel(getNote(6), false, mode);
+            const lowSiStr = formatNoteLabel(getNote(2), true, mode);
+
+            const stepEx = document.getElementById('card-step-ex');
+            const skipEx = document.getElementById('card-skip-ex');
+            if (stepEx) stepEx.textContent = `例：${doStr} → ${reStr}（向上）、${reStr} → ${doStr}（向下）`;
+            if (skipEx) skipEx.textContent = `例：${reStr} → ${faStr}（向上）、${reStr} → ${lowSiStr}（向下）`;
+
+            refreshAllTileTextures();
+            updateHUD();
+            renderScaleLadder(state.lastLadderHighlight.idx, state.lastLadderHighlight.status);
+
+            const toast = document.getElementById('feedback-toast');
+            if (toast && !toast.classList.contains('hidden') && state.lastFeedbackMeta) {
+                toast.textContent = buildFeedbackMessage(state.lastFeedbackMeta);
+            }
+        }
+
+        function showResultModal(isVictory = true, customSubtitle = null) {
+            const accuracy = state.totalAttempts > 0
+                ? Math.round((state.correctCount / state.totalAttempts) * 100)
+                : 100;
+
+            document.getElementById('res-score').textContent = state.score;
+            document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('res-combo').textContent = state.maxCombo;
+
+            const titleEl = document.getElementById('result-title');
+            const emblemEl = document.getElementById('result-emblem');
+            if (isVictory) {
+                titleEl.textContent = '成功逃出地下城迷宮！';
+                titleEl.className = 'text-2xl sm:text-3xl font-black text-amber-300 mb-1';
+                emblemEl.innerHTML = `<div class="w-16 h-16 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center"><svg class="w-9 h-9 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>`;
+            } else {
+                titleEl.textContent = `探險中止（第 ${state.round} 關）`;
+                titleEl.className = 'text-2xl sm:text-3xl font-black text-rose-400 mb-1';
+                emblemEl.innerHTML = `<div class="w-16 h-16 rounded-2xl bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center"><svg viewBox="0 0 100 100" class="w-14 h-14"><ellipse cx="50" cy="74" rx="40" ry="17" fill="#e2e8f0"/><ellipse cx="50" cy="70" rx="31" ry="11.5" fill="#f8fafc"/><ellipse cx="28" cy="65" rx="12" ry="7" fill="#fbbf24"/><ellipse cx="28" cy="63" rx="8" ry="4" fill="#fde68a"/><ellipse cx="71" cy="66" rx="11" ry="6.5" fill="#f59e0b"/><ellipse cx="71" cy="64" rx="7" ry="3.8" fill="#fde68a"/><ellipse cx="50" cy="73" rx="14" ry="6" fill="#fbbf24"/><ellipse cx="50" cy="57" rx="19" ry="13" fill="#ef4444"/><ellipse cx="42" cy="52" rx="6" ry="3" fill="#fca5a5" opacity="0.7"/><path d="M41 54 l6 6 M47 54 l-6 6" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/><path d="M54 54 l6 6 M60 54 l-6 6" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/><path d="M44 66 Q47 62.5 50 66 Q53 69.5 56 66" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/><path d="M36 36 Q33 31 36 26" fill="none" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/><path d="M50 32 Q47 27 50 22" fill="none" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/><path d="M64 36 Q61 31 64 26" fill="none" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/></svg></div>`;
+            }
+
+            let sub = customSubtitle || '太棒了！你已順利掌握級進與跳進的樂理奧秘！';
+            if (isVictory) {
+                if (accuracy === 100) sub = '滿分零失誤通關！你是傳說中的樂理探險王者！';
+                else if (accuracy < 75) sub = '勇敢的探險！多聽音高、再闖一次會更得心應手！';
+            }
+            document.getElementById('result-subtitle').textContent = sub;
+
+            const breakdown = document.getElementById('res-breakdown');
+            breakdown.innerHTML = '';
+            const breakdownTitle = document.getElementById('res-breakdown-title');
+            const appendBreakdownRow = (label, st) => {
+                const pct = st.total > 0 ? Math.round((st.right / st.total) * 100) : null;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3';
+                row.innerHTML = `
+                    <span class="text-amber-200 w-20">${label}</span>
+                    <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-violet-400/20">
+                        <div class="h-full rounded-full ${pct === null ? 'bg-violet-900/70' : (pct >= 80 ? 'bg-amber-400' : 'bg-violet-400')}" style="width: ${pct === null ? 0 : pct}%"></div>
+                    </div>
+                    <span class="text-[10px] text-violet-200 w-24 text-right">${pct === null ? '本局未出題' : `${st.right}/${st.total} (${pct}%)`}</span>
+                `;
+                breakdown.appendChild(row);
+            };
+            if (state.mode === 'interval') {
+                breakdownTitle.textContent = '各度數掌握度';
+                let shownAny = false;
+                for (let n = 1; n <= 8; n++) {
+                    const st = state.intervalStats[n];
+                    if (st.total > 0) {
+                        appendBreakdownRow(`${n} 度`, st);
+                        shownAny = true;
+                    }
+                }
+                if (!shownAny) appendBreakdownRow('跳進度數', state.stats.interval);
+            } else {
+                breakdownTitle.textContent = '四種題型掌握度';
+                Object.values(QUESTION_TYPES).forEach((qt) => appendBreakdownRow(qt.label, state.stats[qt.key]));
+            }
+
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        /* =========================================================================
+         * 10. INTERACTION HANDLERS (MOUSE, TOUCH, KEYBOARD)
+         * ========================================================================= */
+        function getOptionFromPointer(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouseNDC, camera);
+            const hits = raycaster.intersectObjects(state.options.map((o) => o.hitMesh), false);
+            if (hits.length > 0) {
+                return state.options.find((o) => o.hitMesh === hits[0].object) || null;
+            }
+            return null;
+        }
+
+        function setupInteractions(domEl) {
+            domEl.addEventListener('mousedown', (e) => {
+                isPointerDown = true;
+                pointerDragged = false;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                lastPointerPos = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isPointerDown) {
+                    const dx = e.clientX - lastPointerPos.x;
+                    const dy = e.clientY - lastPointerPos.y;
+                    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) {
+                        pointerDragged = true;
+                    }
+                    if (pointerDragged) {
+                        camYawOffset = Math.max(-0.48, Math.min(0.48, camYawOffset - dx * 0.0045));
+                        camPitchOffset = Math.max(-0.18, Math.min(0.22, camPitchOffset + dy * 0.0038));
+                    }
+                    lastPointerPos = { x: e.clientX, y: e.clientY };
+                    return;
+                }
+
+                if (state.isPlaying && !state.isAnimating) {
+                    const opt = getOptionFromPointer(e.clientX, e.clientY);
+                    if (opt !== hoveredOption) {
+                        hoveredOption = opt;
+                        if (hoveredOption) audio.playHoverTick();
+                    }
+                    domEl.style.cursor = hoveredOption ? 'pointer' : 'grab';
+                } else {
+                    domEl.style.cursor = 'default';
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+                if (!pointerDragged && state.isPlaying && !state.isAnimating) {
+                    const opt = getOptionFromPointer(e.clientX, e.clientY);
+                    if (opt) handleOptionSelect(opt);
+                }
+            });
+
+            domEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                isPointerDown = true;
+                pointerDragged = false;
+                pointerDownPos = { x: t.clientX, y: t.clientY };
+                lastPointerPos = { x: t.clientX, y: t.clientY };
+            }, { passive: true });
+
+            domEl.addEventListener('touchmove', (e) => {
+                if (!isPointerDown || e.touches.length !== 1) return;
+                const t = e.touches[0];
+                const dx = t.clientX - lastPointerPos.x;
+                const dy = t.clientY - lastPointerPos.y;
+                if (Math.hypot(t.clientX - pointerDownPos.x, t.clientY - pointerDownPos.y) > 10) {
+                    pointerDragged = true;
+                }
+                if (pointerDragged) {
+                    camYawOffset = Math.max(-0.48, Math.min(0.48, camYawOffset - dx * 0.0045));
+                    camPitchOffset = Math.max(-0.18, Math.min(0.22, camPitchOffset + dy * 0.0038));
+                }
+                lastPointerPos = { x: t.clientX, y: t.clientY };
+            }, { passive: true });
+
+            domEl.addEventListener('touchend', (e) => {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+                if (!pointerDragged && state.isPlaying && !state.isAnimating && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    const opt = getOptionFromPointer(t.clientX, t.clientY);
+                    if (opt) handleOptionSelect(opt);
+                }
+            });
+
+            // Keyboard Controls: Arrows, WASD, Space
+            window.addEventListener('keydown', (e) => {
+                if (!state.isPlaying || state.isAnimating) return;
+                let dir = null;
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') dir = 'front';
+                else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') dir = 'left';
+                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') dir = 'right';
+                else if (e.key === ' ') {
+                    e.preventDefault();
+                    audio.playNote(state.centerScaleIdx, 0, 0.72, 0.35);
+                    return;
+                }
+                if (dir) {
+                    e.preventDefault();
+                    const opt = state.options.find((o) => o.dirName === dir);
+                    if (opt) handleOptionSelect(opt);
+                }
+            });
+
+            // UI Buttons
+            document.getElementById('btn-start-escape').addEventListener('click', () => startGame('escape'));
+            document.getElementById('btn-start-endless').addEventListener('click', () => startGame('endless'));
+            document.getElementById('btn-start-interval').addEventListener('click', () => startGame('interval'));
+            document.getElementById('btn-play-again').addEventListener('click', () => startGame(state.mode));
+            document.getElementById('btn-go-endless').addEventListener('click', () => startGame('endless'));
+
+            document.getElementById('btn-switch-mode').addEventListener('click', () => {
+                const modeOrder = ['escape', 'endless', 'interval'];
+                const nextMode = modeOrder[(modeOrder.indexOf(state.mode) + 1) % modeOrder.length];
+                if (window.confirm('切換模式會放棄目前的探險進度，確定要重新開始嗎？')) {
+                    startGame(nextMode);
+                }
+            });
+
+            document.getElementById('btn-open-menu').addEventListener('click', () => {
+                if (state.isPlaying) {
+                    state.pausedRun = true;
+                    state.isPlaying = false;
+                }
+                document.getElementById('btn-continue-game').classList.toggle('hidden', !state.pausedRun);
+                document.getElementById('start-modal').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-continue-game').addEventListener('click', () => {
+                if (!state.pausedRun) return;
+                audio.ensureContext();
+                state.pausedRun = false;
+                state.isPlaying = true;
+                state.timerActive = state.timerMax > 0 && state.timerLeft > 0;
+                document.getElementById('start-modal').classList.add('hidden');
+                updateTimerUI();
+            });
+
+            document.getElementById('btn-toggle-theory').addEventListener('click', () => {
+                document.getElementById('theory-details').classList.toggle('hidden');
+            });
+
+            document.getElementById('btn-replay-note').addEventListener('click', () => {
+                audio.playNote(state.centerScaleIdx, 0, 0.72, 0.35);
+            });
+
+            document.getElementById('btn-hint-theory').addEventListener('click', () => {
+                state.showSubHint = !state.showSubHint;
+                document.getElementById('hud-subhint').classList.toggle('hidden', !state.showSubHint);
+            });
+
+            document.getElementById('btn-toggle-ladder').addEventListener('click', () => {
+                state.showLadder = !state.showLadder;
+                document.getElementById('scale-ladder-wrap').classList.toggle('hidden', !state.showLadder);
+                document.getElementById('ladder-toggle-label').textContent = state.showLadder ? '收合音階樓梯對照條' : '展開音階樓梯對照條';
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', (e) => {
+                audio.muted = !audio.muted;
+                e.currentTarget.textContent = audio.muted ? '音效：關' : '音效：開';
+            });
+
+            // Bind all Note Label Mode buttons (HUD + Start Modal)
+            document.querySelectorAll('[data-label-mode]').forEach((btn) => {
+                btn.addEventListener('click', () => setLabelMode(btn.dataset.labelMode));
+            });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        /* =========================================================================
+         * 11. MAIN ANIMATION LOOP
+         * ========================================================================= */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // 0. Round 2+ Countdown Timer & Crumbling Floor Shake Warning
+            if (state.isPlaying && !state.isAnimating && state.timerActive && state.timerMax > 0) {
+                state.timerLeft -= dt;
+                updateTimerUI();
+
+                const secNow = Math.ceil(state.timerLeft);
+                if (state.timerLeft <= 3.5 && state.timerLeft > 0) {
+                    if (secNow !== state.lastTickSec && secNow > 0) {
+                        state.lastTickSec = secNow;
+                        audio.playTickWarning();
+                    }
+                    // Subtle crumbling tremor on the center slab when time is running out
+                    if (centerTileObj) {
+                        const intensity = (3.5 - state.timerLeft) * 0.032;
+                        centerTileObj.meshGroup.position.x = state.gridX * TILE_SPACING + (Math.random() - 0.5) * intensity;
+                        centerTileObj.meshGroup.position.z = state.gridZ * TILE_SPACING + (Math.random() - 0.5) * intensity;
+                    }
+                } else if (centerTileObj) {
+                    centerTileObj.meshGroup.position.x = state.gridX * TILE_SPACING;
+                    centerTileObj.meshGroup.position.z = state.gridZ * TILE_SPACING;
+                }
+
+                if (state.timerLeft <= 0) {
+                    handleTimeout();
+                }
+            }
+
+            // 1. Flickering Torches & Pooled Dynamic Torch Lighting
+            const allTorches = [];
+            for (const chunkData of dungeonChunks.values()) {
+                for (const t of chunkData.torches) {
+                    const flicker = 0.85 + Math.sin(elapsed * 11 + t.phase) * 0.14 + Math.cos(elapsed * 19 + t.phase) * 0.08;
+                    t.flame.scale.set(1, flicker, 1);
+                    t.halo.scale.setScalar(0.9 + flicker * 0.15);
+                    allTorches.push(t);
+                }
+                for (const s of (chunkData.shafts || [])) {
+                    s.mesh.scale.set(1 + Math.sin(elapsed * 0.8 + s.phase) * 0.07, 1 + Math.sin(elapsed * 0.6 + s.phase) * 0.035, 1);
+                }
+            }
+            // Assign pooled PointLights to the 4 torches closest to the Tomato
+            allTorches.sort((a, b) => a.worldPos.distanceToSquared(tomatoGroup.position) - b.worldPos.distanceToSquared(tomatoGroup.position));
+            for (let i = 0; i < torchLightPool.length; i++) {
+                if (allTorches[i]) {
+                    torchLightPool[i].position.copy(allTorches[i].worldPos);
+                    torchLightPool[i].intensity = 2.0 + Math.sin(elapsed * 13 + allTorches[i].phase) * 0.4;
+                }
+            }
+
+            // 2. Floating Dungeon Embers
+            emberParticles.forEach((em) => {
+                em.userData.y += dt * em.userData.speedY;
+                if (em.userData.y > 6.5) em.userData.y = -0.5;
+                em.position.set(
+                    camCurrentLook.x + em.userData.offsetX + Math.sin(elapsed * 1.4 + em.userData.phase) * 0.4,
+                    em.userData.y,
+                    camCurrentLook.z + em.userData.offsetZ
+                );
+            });
+
+            // 3. Exit Gate Smooth Positioning & Opening Animation
+            if (exitGateGroup && exitGateGroup.visible) {
+                exitGateGroup.position.lerp(exitGateTargetPos, Math.min(1, dt * 3.5));
+                if (exitGateOpening) {
+                    exitGateOpenProgress = Math.min(1, exitGateOpenProgress + dt * 1.3);
+                    exitPortcullis.position.y = exitGateOpenProgress * 4.9;
+                    exitPortalMat.opacity = 0.38 + exitGateOpenProgress * 0.55;
+                    exitGateLight.intensity = 3.2 + exitGateOpenProgress * 4.5;
+                } else {
+                    exitPortalMat.opacity = 0.34 + Math.sin(elapsed * 2.5) * 0.08;
+                }
+            }
+
+            // 4. Animate Option Tiles (Rise from dungeon floor, Hover Lift, Red Flash)
+            state.options.forEach((opt) => {
+                if (opt.riseProgress < 1) {
+                    opt.riseProgress = Math.min(1, opt.riseProgress + dt * 3.6);
+                    const ease = 1 - Math.pow(1 - opt.riseProgress, 3);
+                    opt.meshGroup.position.y = -1.4 + ease * 1.4;
+                } else {
+                    const isHover = opt === hoveredOption && !state.isAnimating;
+                    const desiredY = opt.baseY + (isHover ? 0.24 : 0);
+                    opt.meshGroup.position.y += (desiredY - opt.meshGroup.position.y) * Math.min(1, dt * 14);
+
+                    if (opt.flashTimer > 0) {
+                        opt.flashTimer -= dt;
+                        opt.glowMat.opacity = Math.max(0, opt.flashTimer * 1.3);
+                        if (opt.flashTimer <= 0) opt.glowMat.color.setHex(0xfacc15);
+                    } else if (!state.isAnimating) {
+                        const desiredGlow = isHover ? 0.9 : 0;
+                        opt.glowMat.opacity += (desiredGlow - opt.glowMat.opacity) * Math.min(1, dt * 14);
+                    }
+                }
+            });
+
+            // 5. Sink & Dispose Unchosen Tiles
+            for (let i = sinkingTiles.length - 1; i >= 0; i--) {
+                const st = sinkingTiles[i];
+                st.meshGroup.position.y -= dt * 3.8;
+                if (st.meshGroup.position.y < -2.2) {
+                    disposeTileObj(st);
+                    sinkingTiles.splice(i, 1);
+                }
+            }
+
+            // 6. Tomato Animations (Idle, Jump, Shield Bounce, Escape Leap)
+            if (jumpAnim) {
+                jumpAnim.elapsed += dt;
+                if (jumpAnim.type === 'correct') {
+                    const t = Math.min(1, jumpAnim.elapsed / jumpAnim.jumpDuration);
+                    if (t < 1) {
+                        tomatoGroup.position.lerpVectors(jumpAnim.startPos, jumpAnim.endPos, t);
+                        tomatoGroup.position.y += Math.sin(t * Math.PI) * 1.85;
+                        tomatoGroup.rotation.y = jumpAnim.targetRotY;
+                        const stretch = 1 + Math.sin(t * Math.PI) * 0.16;
+                        tomatoBody.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+                        if (jumpAnim.lastTrail == null || jumpAnim.elapsed - jumpAnim.lastTrail > 0.05) {
+                            jumpAnim.lastTrail = jumpAnim.elapsed;
+                            spawnJumpTrail(tomatoGroup.position.x, Math.max(0.4, tomatoGroup.position.y), tomatoGroup.position.z);
+                        }
+                    } else {
+                        if (!jumpAnim.celebrated) {
+                            jumpAnim.celebrated = true;
+                            spawnParticles(jumpAnim.endPos.x, 0.2, jumpAnim.endPos.z, 26, true);
+                            spawnShockwave(jumpAnim.endPos.x, jumpAnim.endPos.z);
+                        }
+                        const ct = Math.min(1, (jumpAnim.elapsed - jumpAnim.jumpDuration) / jumpAnim.celebrateDuration);
+                        tomatoGroup.position.copy(jumpAnim.endPos);
+                        tomatoGroup.position.y += Math.abs(Math.sin(ct * Math.PI * 2)) * 0.5;
+                        tomatoGroup.rotation.y = jumpAnim.targetRotY + ct * Math.PI * 2;
+                        tomatoBody.scale.set(1, 1, 1);
+                        if (ct >= 1) {
+                            const done = jumpAnim.onComplete;
+                            jumpAnim = null;
+                            tomatoGroup.rotation.y = 0;
+                            done();
+                        }
+                    }
+                } else if (jumpAnim.type === 'wrong') {
+                    const d1 = jumpAnim.outDuration;
+                    const d2 = d1 + jumpAnim.bounceDuration;
+                    const d3 = d2 + jumpAnim.shakeDuration;
+                    const e = jumpAnim.elapsed;
+
+                    if (e < d1) {
+                        const t = e / d1;
+                        tomatoGroup.position.lerpVectors(jumpAnim.startPos, jumpAnim.hitPos, t);
+                        tomatoGroup.position.y += Math.sin(t * Math.PI * 0.5) * 0.9;
+                        tomatoGroup.rotation.y = jumpAnim.targetRotY;
+                        redShieldMat.opacity = t * 0.45;
+                        redShieldRingMat.opacity = t * 0.95;
+                        redShieldGroup.scale.setScalar(0.5 + t * 0.65);
+                    } else if (e < d2) {
+                        const bt = (e - d1) / jumpAnim.bounceDuration;
+                        tomatoGroup.position.lerpVectors(jumpAnim.hitPos, jumpAnim.startPos, bt);
+                        tomatoGroup.position.y += Math.sin((1 - bt) * Math.PI) * 0.9;
+                        redShieldMat.opacity = (1 - bt) * 0.45;
+                        redShieldRingMat.opacity = (1 - bt) * 0.95;
+                    } else if (e < d3) {
+                        const st = (e - d2) / jumpAnim.shakeDuration;
+                        tomatoGroup.position.copy(jumpAnim.startPos);
+                        tomatoBody.rotation.z = Math.sin(st * Math.PI * 5) * 0.24;
+                        tomatoGroup.rotation.y = Math.sin(st * Math.PI * 5) * 0.32;
+                        redShieldMat.opacity = 0;
+                        redShieldRingMat.opacity = 0;
+                    } else {
+                        const done = jumpAnim.onComplete;
+                        jumpAnim = null;
+                        done();
+                    }
+                } else if (jumpAnim.type === 'escape') {
+                    const t = Math.min(1, jumpAnim.elapsed / jumpAnim.jumpDuration);
+                    tomatoGroup.position.lerpVectors(jumpAnim.startPos, jumpAnim.endPos, t);
+                    tomatoGroup.position.y += Math.sin(t * Math.PI) * 2.5;
+                    if (jumpAnim.lastTrail == null || jumpAnim.elapsed - jumpAnim.lastTrail > 0.05) {
+                        jumpAnim.lastTrail = jumpAnim.elapsed;
+                        spawnJumpTrail(tomatoGroup.position.x, Math.max(0.4, tomatoGroup.position.y), tomatoGroup.position.z);
+                    }
+                    tomatoGroup.rotation.y = Math.PI + t * Math.PI * 4;
+                    camTarget.lerp(jumpAnim.endPos, dt * 3);
+                    if (t >= 1) {
+                        const done = jumpAnim.onComplete;
+                        jumpAnim = null;
+                        done();
+                    }
+                } else if (jumpAnim.type === 'collapse') {
+                    const t = Math.min(1, jumpAnim.elapsed / jumpAnim.collapseDuration);
+                    tomatoBody.scale.set(1 + t * 0.55, 1 - t * 0.72, 1 + t * 0.55);
+                    tomatoGroup.rotation.y = Math.sin(t * Math.PI * 3) * 0.12 * (1 - t);
+                    if (t >= 1) {
+                        tomatoBody.scale.set(1.55, 0.28, 1.55);
+                        const done = jumpAnim.onComplete;
+                        jumpAnim = null;
+                        done();
+                    }
+                }
+            } else if (omeletteMode) {
+                tomatoBody.scale.set(1.55, 0.28, 1.55);
+                tomatoLeftArm.rotation.z = 1.35;
+                tomatoRightArm.rotation.z = -1.35;
+            } else {
+                const breath = Math.sin(elapsed * 3.5);
+                tomatoBody.scale.set(1 + breath * 0.035, 1 - breath * 0.04, 1 + breath * 0.035);
+                tomatoBody.position.y = Math.max(0, breath * 0.05);
+                tomatoLeftArm.rotation.z = 0.75 + breath * 0.1;
+                tomatoRightArm.rotation.z = -0.75 - breath * 0.1;
+                tomatoGroup.rotation.y += (0 - tomatoGroup.rotation.y) * Math.min(1, dt * 6);
+            }
+
+            // 7. Update Celebration Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt * 1.1;
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    p.mesh.geometry.dispose();
+                    p.mesh.material.dispose();
+                    particles.splice(i, 1);
+                    continue;
+                }
+                p.vy -= 12 * dt;
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.mesh.rotation.x += p.rotX * dt;
+                p.mesh.rotation.y += p.rotY * dt;
+                p.mesh.scale.setScalar(Math.max(0.01, p.life));
+            }
+
+            // 7b. Jump Trail Puffs, Landing Shockwaves & Floating Score Texts
+            for (let i = trailPuffs.length - 1; i >= 0; i--) {
+                const tp = trailPuffs[i];
+                tp.life -= dt;
+                if (tp.life <= 0) {
+                    scene.remove(tp.mesh);
+                    tp.mesh.material.dispose();
+                    trailPuffs.splice(i, 1);
+                    continue;
+                }
+                const k = tp.life / tp.maxLife;
+                tp.mesh.material.opacity = k * 0.55;
+                tp.mesh.scale.setScalar(tp.scale0 * (0.45 + k * 0.75));
+            }
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= dt;
+                if (sw.life <= 0) {
+                    scene.remove(sw.mesh);
+                    sw.mesh.material.dispose();
+                    shockwaves.splice(i, 1);
+                    continue;
+                }
+                const k = 1 - sw.life / sw.maxLife;
+                sw.mesh.scale.setScalar(0.55 + k * 3.1);
+                sw.mesh.material.opacity = (1 - k) * 0.85;
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.life -= dt;
+                if (ft.life <= 0) {
+                    scene.remove(ft.sprite);
+                    if (ft.sprite.material.map) ft.sprite.material.map.dispose();
+                    ft.sprite.material.dispose();
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ft.sprite.position.y += dt * 1.7;
+                const k = ft.life / ft.maxLife;
+                ft.sprite.material.opacity = Math.min(1, k * 1.7);
+            }
+
+            for (const sw of steamWisps) {
+                sw.mesh.position.y += dt * sw.speed;
+                sw.mesh.position.x = sw.baseX + Math.sin(elapsed * 1.3 + sw.phase) * 0.22;
+                if (sw.mesh.position.y > 2.6) sw.mesh.position.y = 0.55;
+                sw.mesh.material.opacity = 0.1 + Math.sin(elapsed * 2 + sw.phase) * 0.05;
+            }
+
+            // 7c. Magic Spotlight under the Tomato (grounded, smooth follow)
+            const spotLerp = Math.min(1, dt * 8);
+            magicCircleGroup.position.x += (tomatoGroup.position.x - magicCircleGroup.position.x) * spotLerp;
+            magicCircleGroup.position.z += (tomatoGroup.position.z - magicCircleGroup.position.z) * spotLerp;
+            magicCircleGroup.position.y = 0.04;
+            magicRingA.rotation.z += dt * 0.35;
+            magicRingB.rotation.z -= dt * 0.55;
+            matGlowDisc.opacity = 0.22 + Math.sin(elapsed * 2.2) * 0.07;
+            tomatoBeam.position.x = magicCircleGroup.position.x;
+            tomatoBeam.position.z = magicCircleGroup.position.z;
+            matTomatoBeam.opacity = 0.055 + Math.sin(elapsed * 1.7) * 0.02;
+
+            // 8. Smooth Dungeon Camera Follow
+            camCurrentLook.lerp(camTarget, Math.min(1, dt * 4.2));
+            const baseDist = window.innerWidth < 640 ? 12.6 : 10.8;
+            const basePitch = 0.66 + camPitchOffset;
+            const camX = camCurrentLook.x + Math.sin(camYawOffset) * Math.cos(basePitch) * baseDist;
+            const camY = camCurrentLook.y + Math.sin(basePitch) * baseDist + 1.0;
+            const camZ = camCurrentLook.z + Math.cos(camYawOffset) * Math.cos(basePitch) * baseDist + 1.2;
+
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(camCurrentLook.x, camCurrentLook.y + 0.1, camCurrentLook.z - 1.2);
+
+            dirLight.position.set(camCurrentLook.x + 6, 18, camCurrentLook.z + 10);
+            dirLight.target.position.set(camCurrentLook.x, 0, camCurrentLook.z);
+
+            renderer.render(scene, camera);
+        }
+
+        /* =========================================================================
+         * 12. BOOTSTRAP ON WINDOW LOAD
+         * ========================================================================= */
+        window.onload = function () {
+            initThreeScene();
+            setLabelMode('zhuyin');
+            setupRound(false);
+            animate();
+
+            const fontLoads = [];
+            if (document.fonts && document.fonts.load) {
+                fontLoads.push(document.fonts.load('900 100px "Noto Sans TC"').catch(() => {}));
+                fontLoads.push(document.fonts.load('900 100px Nunito').catch(() => {}));
+            }
+            Promise.race([
+                Promise.all(fontLoads),
+                new Promise((resolve) => setTimeout(resolve, 3000))
+            ]).then(() => refreshAllTileTextures());
+        };
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a636fb8a3dfe085d',t:'MTc5NjE3OTM5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a636fb8a3dfe085d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
